@@ -60,26 +60,25 @@ export const CounterStation: React.FC = () => {
 
     return (
       <section className="flex-1 flex flex-col">
-        <div className="pixel-panel bg-brick-wall relative overflow-hidden flex-1 flex flex-col justify-between min-h-[520px]">
-          {/* Sign on brick wall */}
-          <div className="pt-5 px-4 flex justify-center">
+        <div
+          className="pixel-panel relative overflow-hidden flex-1 flex flex-col justify-between min-h-[540px] bg-cover bg-center"
+          style={{ backgroundImage: "url('/assets/backgrounds/bg-counter.png')" }}
+        >
+          {/* Subtle shadow/vignette for readability */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/25 to-black/75 pointer-events-none" />
+
+          {/* Shift Banner */}
+          <div className="pt-4 px-4 flex justify-center relative z-10">
             <div
-              className={`px-6 py-2.5 text-center ${
+              className={`px-6 py-2 text-center ${
                 hasNeon
                   ? 'neon-sign-box animate-neon'
-                  : 'bg-[#2a1a15] border-3 border-[#0b070d]'
+                  : 'bg-[#1a1018]/90 border-3 border-[#0b070d] shadow-[4px_4px_0_rgba(0,0,0,0.65)]'
               }`}
             >
               <span
-                className={`font-pixel text-sm sm:text-lg ${
+                className={`font-pixel text-sm sm:text-base ${
                   hasNeon ? 'neon-text-purple' : 'text-amber-200'
-                }`}
-              >
-                TABACÃO INCHADO
-              </span>
-              <span
-                className={`block font-pixel text-[9px] mt-1 ${
-                  hasNeon ? 'neon-text-cyan' : 'text-zinc-400'
                 }`}
               >
                 NOITE #{day} — ABERTURA DO TURNO
@@ -87,14 +86,14 @@ export const CounterStation: React.FC = () => {
             </div>
           </div>
 
-          {/* Ellen at Counter */}
-          <div className="flex flex-col md:flex-row items-center md:items-end justify-center gap-6 px-6 pt-6">
+          {/* Ellen positioned naturally at the wooden counter */}
+          <div className="flex-1 flex flex-col md:flex-row items-center md:items-end justify-center gap-6 px-6 pt-4 relative z-10">
             <img
               src={ellen.avatar}
               alt="Ellen"
-              className="w-52 h-52 sm:w-60 sm:h-60 object-contain pixelated animate-char-enter drop-shadow-[0_6px_0_rgba(0,0,0,0.65)]"
+              className="w-52 h-52 sm:w-64 sm:h-64 object-contain pixelated animate-char-enter drop-shadow-[0_8px_10px_rgba(0,0,0,0.8)] -mb-2"
             />
-            <div className="pixel-panel bg-[#f6eed8] text-[#271b16] p-4 sm:p-5 max-w-md mb-6 relative">
+            <div className="pixel-panel bg-[#f6eed8]/95 text-[#271b16] p-4 sm:p-5 max-w-md mb-6 relative">
               <div className="font-pixel text-[10px] text-fuchsia-800 mb-2">
                 ★ ELLEN (DONA DO TABACÃO)
               </div>
@@ -117,7 +116,7 @@ export const CounterStation: React.FC = () => {
           </div>
 
           {/* Wooden Counter Surface */}
-          <div className="bg-wood-counter border-t-4 border-[#0b070d] p-5 flex flex-wrap items-center justify-center gap-3">
+          <div className="bg-[#1b100c]/90 backdrop-blur-[2px] border-t-4 border-[#0b070d] p-4 sm:p-5 flex flex-wrap items-center justify-center gap-3 relative z-10">
             <button
               id="btn-open-shop-intro"
               onClick={() => setShopOpen(true)}
@@ -159,22 +158,27 @@ export const CounterStation: React.FC = () => {
 
     return (
       <section className="flex-1 flex flex-col">
-        <div className="pixel-panel bg-brick-wall relative overflow-hidden flex-1 flex flex-col justify-between min-h-[520px]">
-          <div className="pt-5 px-4 flex justify-center">
-            <div className="neon-sign-box px-6 py-2.5 text-center">
-              <span className="font-pixel text-sm sm:text-lg neon-text-amber">
+        <div
+          className="pixel-panel relative overflow-hidden flex-1 flex flex-col justify-between min-h-[540px] bg-cover bg-center"
+          style={{ backgroundImage: "url('/assets/backgrounds/bg-counter.png')" }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/35 to-black/80 pointer-events-none" />
+
+          <div className="pt-4 px-4 flex justify-center relative z-10">
+            <div className="neon-sign-box px-6 py-2 text-center">
+              <span className="font-pixel text-sm sm:text-base neon-text-amber">
                 RESUMO DO EXPEDIENTE — DIA {day}
               </span>
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row items-center md:items-end justify-center gap-6 px-6 pt-4">
+          <div className="flex-1 flex flex-col md:flex-row items-center md:items-end justify-center gap-6 px-6 pt-4 relative z-10">
             <img
               src={ellen.avatar}
               alt="Ellen"
-              className="w-48 h-48 sm:w-56 sm:h-56 object-contain pixelated animate-char-enter"
+              className="w-48 h-48 sm:w-56 sm:h-56 object-contain pixelated animate-char-enter drop-shadow-[0_8px_10px_rgba(0,0,0,0.8)] -mb-2"
             />
-            <div className="pixel-panel bg-[#1e1424] p-5 max-w-xl w-full mb-4 space-y-3.5">
+            <div className="pixel-panel bg-[#1e1424]/95 p-5 max-w-xl w-full mb-4 space-y-3.5">
               {/* Row 1: Delivered / Lost / Avg Time */}
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="bg-[#2c1d35] border-2 border-[#0b070d] p-2">
@@ -233,7 +237,7 @@ export const CounterStation: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-wood-counter border-t-4 border-[#0b070d] p-5 flex flex-wrap items-center justify-center gap-3">
+          <div className="bg-[#1b100c]/90 backdrop-blur-[2px] border-t-4 border-[#0b070d] p-4 sm:p-5 flex flex-wrap items-center justify-center gap-3 relative z-10">
             <button
               id="btn-open-shop"
               onClick={() => setShopOpen(true)}
@@ -281,73 +285,54 @@ export const CounterStation: React.FC = () => {
 
   return (
     <section className="flex-1 flex flex-col">
-      <div className="pixel-panel bg-brick-wall relative overflow-hidden flex-1 flex flex-col justify-between min-h-[540px]">
-        {/* Background Wall: Neon Sign (or rustic plaque) + Optional Wall TV + Shelves */}
-        <div className="pt-4 px-4 flex flex-col items-center gap-3 relative z-10">
-          <div className="w-full flex items-start justify-center relative">
-            {/* Sign */}
-            {hasNeon ? (
-              <div className="neon-sign-box px-6 py-2 animate-neon text-center">
-                <h1 className="font-pixel text-sm sm:text-xl neon-text-purple tracking-wider">
-                  TABACÃO INCHADO
-                </h1>
-                <span className="block font-pixel text-[8px] neon-text-cyan mt-0.5">
-                  ★ NEON VIP • GORJETA +55% ★
-                </span>
-              </div>
-            ) : (
-              <div className="bg-[#2b1a14] border-3 border-[#0b070d] px-6 py-2 shadow-[4px_4px_0_rgba(0,0,0,0.6)]">
-                <h1 className="font-pixel text-sm sm:text-lg text-amber-200/85 tracking-wider">
-                  TABACÃO INCHADO
-                </h1>
-              </div>
-            )}
+      <div
+        className="pixel-panel relative overflow-hidden flex-1 flex flex-col justify-between min-h-[540px] bg-cover bg-center"
+        style={{ backgroundImage: "url('/assets/backgrounds/bg-counter.png')" }}
+      >
+        {/* Subtle vignette so speech bubbles & HUD remain crisp over the pixel-art scene */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/65 pointer-events-none" />
 
-            {/* Wall TV Upgrade */}
-            {hasTv && (
-              <div
-                title="TV no Balcão passando jogo: -20% velocidade de queda da paciência!"
-                className="hidden sm:flex flex-col items-center absolute right-2 top-0"
-              >
-                <CounterTvPixelArt />
-                <span className="font-pixel text-[7px] bg-black/80 text-emerald-300 px-1.5 py-0.5 border border-black -mt-1">
-                  ⚽ JOGO AO VIVO
-                </span>
-              </div>
-            )}
-          </div>
+        {/* Top HUD Strip: VIP Neon Badge & Wall TV Upgrade */}
+        <div className="pt-3 px-4 flex items-start justify-between relative z-10 min-h-[44px]">
+          {hasNeon ? (
+            <div className="neon-sign-box px-3.5 py-1.5 animate-neon text-center">
+              <span className="font-pixel text-[9px] neon-text-cyan">
+                ★ NEON VIP • GORJETA +55% ★
+              </span>
+            </div>
+          ) : (
+            <div />
+          )}
 
-          {/* Decorative pixel shelf bottles & essences */}
-          <div className="hidden sm:flex items-end gap-4 px-6 py-1.5 border-b-4 border-[#4d2f22] bg-black/25">
-            {['#22d3ee', '#f43f5e', '#facc15', '#a855f7', '#4ade80', '#fb923c', '#38bdf8'].map(
-              (color, i) => (
-                <div key={i} className="flex flex-col items-center">
-                  <div className="w-2 h-2 bg-zinc-200 border border-black" />
-                  <div
-                    className="w-4 h-7 border-2 border-black"
-                    style={{ backgroundColor: color }}
-                  />
-                </div>
-              )
-            )}
-          </div>
+          {/* Wall TV Upgrade */}
+          {hasTv && (
+            <div
+              title="TV no Balcão passando jogo: -20% velocidade de queda da paciência!"
+              className="hidden sm:flex flex-col items-center"
+            >
+              <CounterTvPixelArt />
+              <span className="font-pixel text-[7px] bg-black/80 text-emerald-300 px-1.5 py-0.5 border border-black -mt-1">
+                ⚽ JOGO AO VIVO
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Customer Stage & Speech / Evaluation */}
-        <div className="flex-1 flex flex-col md:flex-row items-center md:items-end justify-center gap-5 px-4 sm:px-6 pt-4 relative z-10">
-          {/* Customer Sprite */}
+        <div className="flex-1 flex flex-col md:flex-row items-center md:items-end justify-center gap-5 px-4 sm:px-6 pt-2 relative z-10">
+          {/* Customer Sprite grounded naturally at the counter */}
           <div className="flex flex-col items-center shrink-0">
             <img
               key={customer.id}
               src={customer.avatar}
               alt={customer.name}
-              className="w-48 h-48 sm:w-56 sm:h-56 object-contain pixelated animate-char-enter drop-shadow-[0_6px_0_rgba(0,0,0,0.65)]"
+              className="w-48 h-48 sm:w-60 sm:h-60 object-contain pixelated animate-char-enter drop-shadow-[0_8px_10px_rgba(0,0,0,0.85)] -mb-2"
             />
           </div>
 
           {/* Speech Bubble OR Evaluation Card */}
           {!lastEvaluation ? (
-            <div className="pixel-panel bg-[#f6eed8] text-[#271b16] p-4 sm:p-5 max-w-md w-full mb-5">
+            <div className="pixel-panel bg-[#f6eed8]/95 text-[#271b16] p-4 sm:p-5 max-w-md w-full mb-5">
               <div className="flex items-center justify-between mb-2">
                 <span className="font-pixel text-xs text-[#3b2016]">{customer.name}</span>
                 <span className="font-pixel text-[9px] px-2 py-0.5 bg-amber-300 border border-black">
@@ -412,7 +397,7 @@ export const CounterStation: React.FC = () => {
             </div>
           ) : (
             /* Evaluation Result Card + Ellen's Reaction */
-            <div className="pixel-panel bg-[#1d1323] p-4 max-w-lg w-full mb-4 space-y-3">
+            <div className="pixel-panel bg-[#1d1323]/95 p-4 max-w-lg w-full mb-4 space-y-3">
               <div className="flex items-center justify-between border-b-2 border-[#392442] pb-2">
                 <div>
                   <div
@@ -512,7 +497,7 @@ export const CounterStation: React.FC = () => {
         </div>
 
         {/* Wooden Delivery Counter & Tray (+ JBL 8-Bit Speaker if owned) */}
-        <div className="bg-wood-counter border-t-4 border-[#0b070d] p-4">
+        <div className="bg-[#1b100c]/90 backdrop-blur-[2px] border-t-4 border-[#0b070d] p-4 relative z-10">
           <div className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
             {/* Delivery Tray */}
             <div className="flex items-center gap-3 sm:gap-4">

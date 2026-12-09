@@ -100,6 +100,11 @@ class SoundManager {
     this.playNoise(0.18, 0.07, 2200);
   }
 
+  snap() {
+    this.playTone(320, 0.045, 'triangle', 0.08, 640);
+    this.playTone(760, 0.07, 'square', 0.05, 980, 0.035);
+  }
+
   chop() {
     this.playNoise(0.05, 0.08, 900);
     this.playTone(220, 0.06, 'square', 0.05, 110);

@@ -17,14 +17,17 @@ interface HookahSvgProps {
   stemAttached: boolean;
   trayAttached: boolean;
   hoseAttached: boolean;
+  roshAttached?: boolean;
   essencePacked: boolean;
   foilPlaced: boolean;
   coalsPlaced: boolean;
   coalHeat?: number | null;
   coalStatusOverride?: CoalStatus;
   compact?: boolean;
+  large?: boolean;
   isGold?: boolean;
   usedKaloud?: boolean;
+  snappedPart?: 'stem' | 'tray' | 'hose' | 'rosh' | null;
 }
 
 export const HookahPixelArt: React.FC<HookahSvgProps> = ({
@@ -40,14 +43,17 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
   stemAttached,
   trayAttached,
   hoseAttached,
+  roshAttached = true,
   essencePacked,
   foilPlaced,
   coalsPlaced,
   coalHeat = 80,
   coalStatusOverride,
   compact = false,
+  large = false,
   isGold = false,
   usedKaloud = false,
+  snappedPart = null,
 }) => {
   const vase = VASES.find((v) => v.id === vaseId) ?? VASES[0];
   const stem = STEMS.find((s) => s.id === stemId) ?? STEMS[0];
@@ -82,22 +88,28 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
   const waterH = Math.round((clampedWater / 100) * 52);
   const waterY = 198 - waterH;
 
+  const sizeClass = compact ? 'w-20 h-24' : large ? 'w-56 h-68 sm:w-60 sm:h-72' : 'w-44 h-52';
+  const showRosh = roshAttached || essencePacked || foilPlaced || coalsPlaced;
+
   return (
     <svg
-      viewBox="0 0 180 220"
-      className={`${compact ? 'w-20 h-24' : 'w-44 h-52'} select-none ${
+      viewBox="0 0 180 225"
+      className={`${sizeClass} select-none overflow-visible ${
         isGold
           ? 'drop-shadow-[0_0_12px_rgba(250,204,21,0.55)]'
-          : 'drop-shadow-[0_6px_0_rgba(0,0,0,0.45)]'
+          : 'drop-shadow-[0_6px_0_rgba(0,0,0,0.5)]'
       }`}
       shapeRendering="crispEdges"
     >
       {/* Subtle table shadow */}
-      <rect x="44" y="202" width="92" height="10" fill="rgba(0,0,0,0.4)" />
+      <ellipse cx="90" cy="208" rx="46" ry="7" fill="rgba(0,0,0,0.45)" />
 
       {/* Hose (behind stem) */}
       {hoseAttached && (
-        <g>
+        <g
+          className={snappedPart === 'hose' ? 'animate-snap' : ''}
+          style={{ transformOrigin: '130px 145px' }}
+        >
           <path
             d="M 102 118 L 128 118 L 140 130 L 146 154 L 140 176 L 154 182 L 160 162 L 164 134"
             fill="none"
@@ -129,12 +141,12 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
         />
         {/* Water inside vase */}
         {clampedWater > 0 && (
-          <clipPath id={`vase-clip-${compact ? 'c' : 'm'}`}>
+          <clipPath id={`vase-clip-${compact ? 'c' : large ? 'l' : 'm'}`}>
             <polygon points="75,142 105,142 121,167 121,193 113,199 67,199 59,193 59,167" />
           </clipPath>
         )}
         {clampedWater > 0 && (
-          <g clipPath={`url(#vase-clip-${compact ? 'c' : 'm'})`}>
+          <g clipPath={`url(#vase-clip-${compact ? 'c' : large ? 'l' : 'm'})`}>
             <rect x="54" y={waterY} width="72" height={waterH + 4} fill="#38bdf8" fillOpacity="0.82" />
             <rect x="54" y={waterY} width="72" height="4" fill="#e0f2fe" />
           </g>
@@ -162,7 +174,10 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
 
       {/* Stem */}
       {stemAttached && (
-        <g>
+        <g
+          className={snappedPart === 'stem' ? 'animate-snap' : ''}
+          style={{ transformOrigin: '90px 95px' }}
+        >
           {/* Downstem visible inside water */}
           <rect x="86" y="128" width="8" height="58" fill="#94a3b8" fillOpacity="0.7" />
           {/* Main body */}
@@ -171,12 +186,17 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
           {/* Decorative rings */}
           <rect x="75" y="112" width="30" height="10" fill={stemAccent} stroke="#0b070d" strokeWidth="2" />
           <rect x="77" y="84" width="26" height="8" fill={stemAccent} stroke="#0b070d" strokeWidth="2" />
+          {/* Side hose port */}
+          <rect x="99" y="114" width="8" height="8" fill={stemAccent} stroke="#0b070d" strokeWidth="2" />
         </g>
       )}
 
       {/* Tray (Prato) */}
       {trayAttached && (
-        <g>
+        <g
+          className={snappedPart === 'tray' ? 'animate-snap' : ''}
+          style={{ transformOrigin: '90px 65px' }}
+        >
           <polygon
             points="46,60 134,60 124,70 56,70"
             fill={trayColor}
@@ -188,8 +208,11 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
       )}
 
       {/* Rosh (Bowl) */}
-      {(trayAttached || essencePacked || foilPlaced) && (
-        <g>
+      {showRosh && (
+        <g
+          className={snappedPart === 'rosh' ? 'animate-snap' : ''}
+          style={{ transformOrigin: '90px 42px' }}
+        >
           {/* Rosh base */}
           <rect x="82" y="48" width="16" height="14" fill={roshColor} stroke="#0b070d" strokeWidth="3" />
           {/* Rosh cup */}
@@ -234,20 +257,29 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
             )
           )}
 
-          {/* Coals on top */}
+          {/* Coals on top + rising ember smoke */}
           {coalsPlaced && (
             <g className={coalStatus === 'ideal' ? 'animate-ember' : ''}>
               <rect x="70" y="14" width="12" height="12" fill={coalColor} stroke="#0b070d" strokeWidth="2" />
               <rect x="84" y="12" width="12" height="12" fill={coalColor} stroke="#0b070d" strokeWidth="2" />
               <rect x="98" y="14" width="12" height="12" fill={coalColor} stroke="#0b070d" strokeWidth="2" />
-              {coalStatus === 'ideal' && (
+              {(coalStatus === 'ideal' || coalStatus === 'heating') && (
                 <>
                   <rect x="73" y="17" width="4" height="4" fill="#fde047" />
                   <rect x="87" y="15" width="4" height="4" fill="#fde047" />
                   <rect x="101" y="17" width="4" height="4" fill="#fde047" />
-                  {/* Wisps of pixel smoke */}
-                  <rect x="78" y="2" width="6" height="6" fill="#e2e8f0" fillOpacity="0.55" />
-                  <rect x="92" y="0" width="8" height="6" fill="#e2e8f0" fillOpacity="0.4" />
+                  {/* Animated rising pixel smoke wisps */}
+                  <g className="animate-smoke-1">
+                    <rect x="74" y="-2" width="8" height="8" fill="#f1f5f9" fillOpacity="0.65" />
+                    <rect x="78" y="-8" width="6" height="6" fill="#cbd5e1" fillOpacity="0.45" />
+                  </g>
+                  <g className="animate-smoke-2">
+                    <rect x="88" y="-6" width="10" height="8" fill="#f8fafc" fillOpacity="0.6" />
+                    <rect x="94" y="-14" width="6" height="6" fill="#e2e8f0" fillOpacity="0.4" />
+                  </g>
+                  <g className="animate-smoke-3">
+                    <rect x="100" y="-2" width="7" height="7" fill="#e2e8f0" fillOpacity="0.55" />
+                  </g>
                 </>
               )}
             </g>
@@ -267,6 +299,99 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
     </svg>
   );
 };
+
+// Individual Hookah Part Pixel-Art Previews (for step trays & drag ghosts)
+export const VasePartPreview: React.FC<{ color: string; accent: string; className?: string }> = ({
+  color,
+  accent,
+  className = 'w-11 h-12',
+}) => (
+  <svg viewBox="0 0 64 72" className={`${className} select-none`} shapeRendering="crispEdges">
+    <rect x="20" y="6" width="24" height="14" fill={color} stroke="#0b070d" strokeWidth="3" />
+    <polygon
+      points="20,20 44,20 56,40 56,60 48,66 16,66 8,60 8,40"
+      fill={color}
+      fillOpacity="0.72"
+      stroke="#0b070d"
+      strokeWidth="3"
+    />
+    <rect x="15" y="40" width="5" height="18" fill={accent} fillOpacity="0.8" />
+    <rect x="24" y="9" width="4" height="8" fill={accent} />
+  </svg>
+);
+
+export const StemPartPreview: React.FC<{ color: string; accent: string; className?: string }> = ({
+  color,
+  accent,
+  className = 'w-10 h-16',
+}) => (
+  <svg viewBox="0 0 48 84" className={`${className} select-none`} shapeRendering="crispEdges">
+    <rect x="20" y="62" width="8" height="18" fill="#94a3b8" stroke="#0b070d" strokeWidth="2" />
+    <rect x="14" y="6" width="20" height="58" fill={color} stroke="#0b070d" strokeWidth="3" />
+    <rect x="18" y="10" width="4" height="48" fill={accent} />
+    <rect x="9" y="50" width="30" height="10" fill={accent} stroke="#0b070d" strokeWidth="2" />
+    <rect x="11" y="24" width="26" height="8" fill={accent} stroke="#0b070d" strokeWidth="2" />
+  </svg>
+);
+
+export const TrayPartPreview: React.FC<{ color: string; accent: string; className?: string }> = ({
+  color,
+  accent,
+  className = 'w-16 h-8',
+}) => (
+  <svg viewBox="0 0 96 36" className={`${className} select-none`} shapeRendering="crispEdges">
+    <polygon
+      points="6,10 90,10 80,26 16,26"
+      fill={color}
+      stroke="#0b070d"
+      strokeWidth="3"
+    />
+    <rect x="14" y="13" width="68" height="4" fill={accent} />
+  </svg>
+);
+
+export const HosePartPreview: React.FC<{ color: string; accent: string; className?: string }> = ({
+  color,
+  accent,
+  className = 'w-12 h-12',
+}) => (
+  <svg viewBox="0 0 64 64" className={`${className} select-none`} shapeRendering="crispEdges">
+    <path
+      d="M 8 18 L 26 18 L 36 28 L 40 44 L 34 54 L 48 56 L 54 42 L 54 24"
+      fill="none"
+      stroke="#0b070d"
+      strokeWidth="10"
+    />
+    <path
+      d="M 8 18 L 26 18 L 36 28 L 40 44 L 34 54 L 48 56 L 54 42 L 54 24"
+      fill="none"
+      stroke={color}
+      strokeWidth="5"
+    />
+    <rect x="49" y="8" width="10" height="18" fill={accent} stroke="#0b070d" strokeWidth="2" />
+  </svg>
+);
+
+export const RoshPartPreview: React.FC<{
+  color: string;
+  accent: string;
+  essenceColor?: string;
+  className?: string;
+}> = ({ color, accent, essenceColor, className = 'w-12 h-10' }) => (
+  <svg viewBox="0 0 64 52" className={`${className} select-none`} shapeRendering="crispEdges">
+    {essenceColor && (
+      <rect x="14" y="6" width="36" height="8" fill={essenceColor} stroke="#0b070d" strokeWidth="2" />
+    )}
+    <rect x="24" y="32" width="16" height="14" fill={color} stroke="#0b070d" strokeWidth="3" />
+    <polygon
+      points="10,12 54,12 46,34 18,34"
+      fill={color}
+      stroke="#0b070d"
+      strokeWidth="3"
+    />
+    <rect x="17" y="16" width="6" height="14" fill={accent} fillOpacity="0.65" />
+  </svg>
+);
 
 interface DrinkSvgProps {
   drinkId: DrinkId;

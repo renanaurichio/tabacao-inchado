@@ -81,6 +81,7 @@ export interface HookahWorkState {
   stemAttached: boolean;
   trayAttached: boolean;
   hoseAttached: boolean;
+  roshAttached: boolean;
   essencePacked: boolean;
   foilPlaced: boolean;
   foilHoles: boolean[]; // 12 target dots
@@ -232,6 +233,7 @@ function createFreshHookahState(
     stemAttached: false,
     trayAttached: false,
     hoseAttached: false,
+    roshAttached: false,
     essencePacked: false,
     foilPlaced: false,
     foilHoles: Array(FOIL_HOLE_COUNT).fill(false),
@@ -416,9 +418,10 @@ interface GameContextValue {
   washAllInstant: () => void;
   addWater: (amount: number) => void;
   resetWater: () => void;
-  attachStem: () => void;
-  attachTray: () => void;
-  attachHose: () => void;
+  attachStem: (stemId?: string) => void;
+  attachTray: (trayId?: string) => void;
+  attachHose: (hoseId?: string) => void;
+  attachRosh: (roshId?: string) => void;
   packEssence: () => void;
   placeFoil: () => void;
   pokeFoilHole: (index: number) => void;
@@ -916,19 +919,40 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setHookah((prev) => ({ ...prev, waterLevel: 0 }));
   }, []);
 
-  const attachStem = useCallback(() => {
-    sound.click();
-    setHookah((prev) => ({ ...prev, stemAttached: true }));
+  const attachStem = useCallback((stemId?: string) => {
+    sound.snap();
+    setHookah((prev) => ({
+      ...prev,
+      stemId: stemId ?? prev.stemId,
+      stemAttached: true,
+    }));
   }, []);
 
-  const attachTray = useCallback(() => {
-    sound.click();
-    setHookah((prev) => (prev.stemAttached ? { ...prev, trayAttached: true } : prev));
+  const attachTray = useCallback((trayId?: string) => {
+    sound.snap();
+    setHookah((prev) =>
+      prev.stemAttached
+        ? { ...prev, trayId: trayId ?? prev.trayId, trayAttached: true }
+        : prev
+    );
   }, []);
 
-  const attachHose = useCallback(() => {
-    sound.click();
-    setHookah((prev) => (prev.trayAttached ? { ...prev, hoseAttached: true } : prev));
+  const attachHose = useCallback((hoseId?: string) => {
+    sound.snap();
+    setHookah((prev) =>
+      prev.stemAttached
+        ? { ...prev, hoseId: hoseId ?? prev.hoseId, hoseAttached: true }
+        : prev
+    );
+  }, []);
+
+  const attachRosh = useCallback((roshId?: string) => {
+    sound.snap();
+    setHookah((prev) =>
+      prev.trayAttached
+        ? { ...prev, roshId: roshId ?? prev.roshId, roshAttached: true }
+        : prev
+    );
   }, []);
 
   const packEssence = useCallback(() => {
@@ -1394,6 +1418,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         attachStem,
         attachTray,
         attachHose,
+        attachRosh,
         packEssence,
         placeFoil,
         pokeFoilHole,
