@@ -1,77 +1,158 @@
-// 8-bit Funk Paulista (Tamborzão / Mandelão) chiptune loop synthesizer using Web Audio API
+// 8-bit Funk Paulista Consciente (Tamborzão) chiptune synthesizer using Web Audio API
+// Late-night São Paulo adega vibe: 130 BPM, 16 steps/bar, 4-bar minor progression (Dm -> Bb -> Gm -> A7)
 
 const BPM = 130;
-const STEP_DURATION = 60 / BPM / 4; // 16th note (~0.115s)
+const STEPS_PER_BAR = 16;
+const TOTAL_STEPS = STEPS_PER_BAR * 4; // 64 steps (4 bars)
+const STEP_DURATION = 60 / BPM / 4; // 16th note (~0.1154s)
 
-// Frequencies in Hz for E minor / Phrygian funk riff
+// Frequencies in Hz (D minor / D harmonic minor)
 const NOTE = {
-  E1: 41.2,
+  // Sub-bass register (808 chiptune)
   G1: 49.0,
   A1: 55.0,
-  B1: 61.74,
-  E2: 82.41,
-  F2: 87.31,
+  Bb1: 58.27,
+  D2: 73.42,
+
+  // Chord / pad register
   G2: 98.0,
   A2: 110.0,
   Bb2: 116.54,
-  B2: 123.47,
+  Cs3: 138.59,
+  D3: 146.83,
   E3: 164.81,
+  F3: 174.61,
   G3: 196.0,
   A3: 220.0,
   Bb3: 233.08,
-  B3: 246.94,
+  C4: 261.63,
+  Cs4: 277.18,
+
+  // Nocturnal arpeggio & JBL 8-bit lead register
   D4: 293.66,
   E4: 329.63,
   F4: 349.23,
   G4: 392.0,
   A4: 440.0,
-  B4: 493.88,
+  Bb4: 466.16,
+  C5: 523.25,
 };
 
-// 32-step (2 bars) patterns
-// Tamborzão / Mandelão kick pattern (classic SP funk syncopation: 1, 4, 7, 9, 12, 15)
-const KICK_PATTERN = [
-  1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0,
-  1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0,
+interface ChordBar {
+  rootBass: number;
+  padNotes: number[];
+  arpNotes: (number | null)[]; // 16 steps
+  kickSteps: number[]; // Tamborzão kick steps within the bar
+}
+
+// 4-bar Funk Consciente progression: Dm -> Bb -> Gm -> A7
+const PROGRESSION: ChordBar[] = [
+  {
+    // Bar 1: Dm7
+    rootBass: NOTE.D2,
+    padNotes: [NOTE.D3, NOTE.F3, NOTE.A3, NOTE.C4],
+    kickSteps: [0, 6, 10],
+    arpNotes: [
+      NOTE.D4, null, null, NOTE.F4,
+      null, null, NOTE.A4, null,
+      NOTE.C5, null, null, NOTE.A4,
+      null, null, NOTE.F4, null,
+    ],
+  },
+  {
+    // Bar 2: Bbmaj7
+    rootBass: NOTE.Bb1,
+    padNotes: [NOTE.Bb2, NOTE.D3, NOTE.F3, NOTE.A3],
+    kickSteps: [0, 6, 8],
+    arpNotes: [
+      NOTE.D4, null, null, NOTE.F4,
+      null, null, NOTE.A4, null,
+      NOTE.F4, null, null, NOTE.D4,
+      null, null, NOTE.F4, null,
+    ],
+  },
+  {
+    // Bar 3: Gm7
+    rootBass: NOTE.G1,
+    padNotes: [NOTE.G2, NOTE.Bb2, NOTE.D3, NOTE.F3],
+    kickSteps: [0, 6, 10],
+    arpNotes: [
+      NOTE.D4, null, null, NOTE.G4,
+      null, null, NOTE.Bb4, null,
+      NOTE.A4, null, null, NOTE.G4,
+      null, null, NOTE.F4, null,
+    ],
+  },
+  {
+    // Bar 4: A7 (nocturnal turnaround back to Dm)
+    rootBass: NOTE.A1,
+    padNotes: [NOTE.A2, NOTE.Cs3, NOTE.E3, NOTE.G3],
+    kickSteps: [0, 6, 8],
+    arpNotes: [
+      NOTE.E4, null, null, NOTE.G4,
+      null, null, NOTE.E4, null,
+      NOTE.Cs4, null, null, NOTE.E4,
+      null, null, NOTE.G4, null,
+    ],
+  },
 ];
 
-// Snappy 8-bit snare / clap
-const SNARE_PATTERN = [
-  0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1,
-  0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0,
-];
+// Classic Brazilian Funk syncopated dry snare / high atabaque: steps 3, 11, 14
+const SNARE_VELOCITIES: Record<number, number> = {
+  3: 1.0,
+  11: 0.96,
+  14: 0.88,
+};
 
-// Crisp hi-hat
-const HAT_PATTERN = [
-  1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0,
-  1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0,
-];
+// Swung 8-bit hi-hat on even steps (0, 2, 4, 6, 8, 10, 12, 14) with velocity variation
+const HAT_VELOCITIES: Record<number, number> = {
+  0: 0.5,
+  2: 0.95,
+  4: 0.45,
+  6: 0.85,
+  8: 0.55,
+  10: 0.95,
+  12: 0.45,
+  14: 0.8,
+};
 
-// Base chiptune bassline (E2 Phrygian groove)
-const BASS_PATTERN: (number | null)[] = [
-  NOTE.E2, null, null, NOTE.E2, null, null, NOTE.G2, null,
-  NOTE.E2, null, null, NOTE.F2, null, null, NOTE.E2, null,
-  NOTE.E2, null, null, NOTE.G2, null, null, NOTE.A2, null,
-  NOTE.Bb2, null, NOTE.A2, null, NOTE.G2, null, NOTE.F2, null,
-];
+interface LeadNote {
+  freq: number;
+  steps: number;
+}
 
-// JBL 8-Bit Upgrade: Extra catchy square-wave lead melody
-const JBL_LEAD_PATTERN: (number | null)[] = [
-  NOTE.E4, null, NOTE.G4, null, null, NOTE.E4, NOTE.F4, null,
-  NOTE.E4, null, NOTE.B3, null, NOTE.E4, null, null, null,
-  NOTE.E4, null, NOTE.G4, null, NOTE.A4, null, NOTE.G4, null,
-  NOTE.F4, null, NOTE.E4, null, NOTE.D4, null, NOTE.B3, null,
-];
+// JBL 8-Bit Upgrade: Memorable nocturnal Funk Consciente 8-bit square lead (64 steps)
+const JBL_LEAD_PATTERN: (LeadNote | null)[] = [
+  // Bar 1 (Dm)
+  { freq: NOTE.A4, steps: 3 }, null, null, { freq: NOTE.F4, steps: 2 },
+  null, null, { freq: NOTE.D4, steps: 2 }, null,
+  { freq: NOTE.F4, steps: 2 }, null, { freq: NOTE.G4, steps: 2 }, null,
+  { freq: NOTE.A4, steps: 3 }, null, null, null,
 
-// JBL 8-Bit Upgrade: Extra mandelão cowbell / rimshot accent
-const JBL_BELL_PATTERN = [
-  0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0,
-  0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1,
+  // Bar 2 (Bb)
+  { freq: NOTE.Bb4, steps: 3 }, null, null, { freq: NOTE.A4, steps: 2 },
+  null, null, { freq: NOTE.F4, steps: 2 }, null,
+  { freq: NOTE.D4, steps: 2 }, null, { freq: NOTE.F4, steps: 4 }, null,
+  null, null, null, null,
+
+  // Bar 3 (Gm)
+  { freq: NOTE.G4, steps: 3 }, null, null, { freq: NOTE.Bb4, steps: 2 },
+  null, null, { freq: NOTE.A4, steps: 2 }, null,
+  { freq: NOTE.G4, steps: 2 }, null, { freq: NOTE.F4, steps: 2 }, null,
+  { freq: NOTE.D4, steps: 3 }, null, null, null,
+
+  // Bar 4 (A7)
+  { freq: NOTE.E4, steps: 3 }, null, null, { freq: NOTE.G4, steps: 2 },
+  null, null, { freq: NOTE.F4, steps: 2 }, null,
+  { freq: NOTE.E4, steps: 2 }, null, { freq: NOTE.Cs4, steps: 2 }, null,
+  { freq: NOTE.E4, steps: 3 }, null, null, null,
 ];
 
 class Funk8BitSynth {
   private ctx: AudioContext | null = null;
+  private mixBus: GainNode | null = null;
   private masterGain: GainNode | null = null;
+  private echoInput: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private timerId: number | null = null;
   private nextNoteTime = 0;
@@ -88,19 +169,61 @@ class Funk8BitSynth {
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.volume;
-      this.masterGain.connect(this.ctx.destination);
 
-      // Pre-generate white noise buffer for snare & hi-hat
-      const bufferSize = Math.floor(this.ctx.sampleRate * 0.2);
-      this.noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const ctx = new AudioCtx();
+      this.ctx = ctx;
+
+      // Mix bus -> gentle compressor -> master volume -> destination
+      this.mixBus = ctx.createGain();
+      this.mixBus.gain.value = 1.0;
+
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -14;
+      compressor.knee.value = 12;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.15;
+
+      this.masterGain = ctx.createGain();
+      this.masterGain.gain.value = this.volume;
+
+      this.mixBus.connect(compressor);
+      compressor.connect(this.masterGain);
+      this.masterGain.connect(ctx.destination);
+
+      // Subtle dotted-8th nocturnal echo bus for arpeggio & JBL square lead
+      this.echoInput = ctx.createGain();
+      this.echoInput.gain.value = 1.0;
+
+      const delay = ctx.createDelay(1.0);
+      delay.delayTime.value = STEP_DURATION * 3; // dotted 8th (~0.346s)
+
+      const echoFilter = ctx.createBiquadFilter();
+      echoFilter.type = 'lowpass';
+      echoFilter.frequency.value = 2100;
+
+      const echoFeedback = ctx.createGain();
+      echoFeedback.gain.value = 0.28;
+
+      const echoWet = ctx.createGain();
+      echoWet.gain.value = 0.32;
+
+      this.echoInput.connect(delay);
+      delay.connect(echoFilter);
+      echoFilter.connect(echoFeedback);
+      echoFeedback.connect(delay);
+      echoFilter.connect(echoWet);
+      echoWet.connect(this.mixBus);
+
+      // Pre-generate white noise buffer for dry snare/atabaque & 8-bit hi-hat
+      const bufferSize = Math.floor(ctx.sampleRate * 0.2);
+      this.noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = this.noiseBuffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) {
         data[i] = Math.random() * 2 - 1;
       }
     }
+
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
@@ -129,6 +252,7 @@ class Funk8BitSynth {
 
   public stop() {
     this.isPlaying = false;
+    this.currentStep = 0;
     if (this.timerId !== null) {
       window.clearInterval(this.timerId);
       this.timerId = null;
@@ -140,172 +264,271 @@ class Funk8BitSynth {
     while (this.nextNoteTime < this.ctx.currentTime + 0.12) {
       this.scheduleStep(this.currentStep, this.nextNoteTime);
       this.nextNoteTime += STEP_DURATION;
-      this.currentStep = (this.currentStep + 1) % 32;
+      this.currentStep = (this.currentStep + 1) % TOTAL_STEPS;
     }
+  }
+
+  private getBassStepLength(kickSteps: number[], kickIndex: number): number {
+    const current = kickSteps[kickIndex];
+    const next = kickIndex + 1 < kickSteps.length ? kickSteps[kickIndex + 1] : STEPS_PER_BAR;
+    return Math.max(1.5, next - current - 0.35);
   }
 
   private scheduleStep(step: number, time: number) {
-    if (!this.ctx || !this.masterGain) return;
+    if (!this.ctx || !this.mixBus) return;
 
-    if (KICK_PATTERN[step]) {
-      this.triggerKick(time, this.jblUpgraded ? 0.55 : 0.42);
-    }
-    if (SNARE_PATTERN[step]) {
-      this.triggerSnare(time, 0.24);
-    }
-    if (HAT_PATTERN[step]) {
-      this.triggerHat(time, 0.09);
-    }
-    const bassFreq = BASS_PATTERN[step];
-    if (bassFreq) {
-      this.triggerBass(time, bassFreq, this.jblUpgraded);
+    const barIndex = Math.floor(step / STEPS_PER_BAR);
+    const stepInBar = step % STEPS_PER_BAR;
+    const bar = PROGRESSION[barIndex];
+
+    // 1. Tamborzão Kick (140Hz -> 42Hz) + sustained 808 chiptune triangle sub-bass
+    const kickIdx = bar.kickSteps.indexOf(stepInBar);
+    if (kickIdx !== -1) {
+      this.triggerKick(time, this.jblUpgraded ? 0.56 : 0.46);
+      const bassSteps = this.getBassStepLength(bar.kickSteps, kickIdx);
+      this.triggerSubBass(time, bar.rootBass, bassSteps * STEP_DURATION, this.jblUpgraded);
     }
 
-    // Extra JBL 8-Bit layer!
+    // 2. Syncopated Brazilian Funk dry snare / high atabaque (steps 3, 11, 14)
+    const snareVel = SNARE_VELOCITIES[stepInBar];
+    if (snareVel) {
+      this.triggerAtabaqueSnare(time, snareVel * (this.jblUpgraded ? 0.3 : 0.26));
+    }
+
+    // 3. Swung 8-bit hi-hat on even steps
+    const hatVel = HAT_VELOCITIES[stepInBar];
+    if (hatVel) {
+      this.triggerHat(time, hatVel * 0.075);
+    }
+
+    // 4. Base atmospheric nocturnal pad (bar downbeat)
+    if (stepInBar === 0) {
+      this.triggerNocturnalPad(time, bar.padNotes, STEPS_PER_BAR * STEP_DURATION * 0.94);
+    }
+
+    // 5. Base slow nocturnal minor arpeggio (gentle lo-fi triangle)
+    const arpFreq = bar.arpNotes[stepInBar];
+    if (arpFreq) {
+      this.triggerNocturnalArp(time, arpFreq, this.jblUpgraded ? 0.055 : 0.075);
+    }
+
+    // 6. JBL 8-Bit Upgrade: Expressive 8-bit square melodic lead with subtle echo
     if (this.jblUpgraded) {
-      const leadFreq = JBL_LEAD_PATTERN[step];
-      if (leadFreq) {
-        this.triggerLead(time, leadFreq);
-      }
-      if (JBL_BELL_PATTERN[step]) {
-        this.triggerCowbell(time);
+      const lead = JBL_LEAD_PATTERN[step];
+      if (lead) {
+        this.triggerJblLead(time, lead.freq, lead.steps * STEP_DURATION);
       }
     }
   }
 
+  // 8-bit Tamborzão kick with fast pitch drop 140Hz -> 42Hz
   private triggerKick(time: number, gainPeak: number) {
-    if (!this.ctx || !this.masterGain) return;
+    if (!this.ctx || !this.mixBus) return;
+
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(165, time);
-    osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+    osc.frequency.setValueAtTime(140, time);
+    osc.frequency.exponentialRampToValueAtTime(42, time + 0.085);
 
-    gain.gain.setValueAtTime(gainPeak, time);
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(gainPeak, time + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
 
     osc.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(this.mixBus);
     osc.start(time);
     osc.stop(time + 0.15);
   }
 
-  private triggerSnare(time: number, gainPeak: number) {
-    if (!this.ctx || !this.masterGain || !this.noiseBuffer) return;
+  // Dry snare / high atabaque: filtered white noise + short ~280Hz tonal pulse
+  private triggerAtabaqueSnare(time: number, gainPeak: number) {
+    if (!this.ctx || !this.mixBus || !this.noiseBuffer) return;
 
-    // Noise snap
+    // Filtered dry white noise snap
     const noise = this.ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
+
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.value = 1800;
+    filter.frequency.value = 2400;
+    filter.Q.value = 1.3;
+
     const nGain = this.ctx.createGain();
-    nGain.gain.setValueAtTime(gainPeak, time);
-    nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
+    nGain.gain.setValueAtTime(gainPeak * 0.72, time);
+    nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.065);
 
     noise.connect(filter);
     filter.connect(nGain);
-    nGain.connect(this.masterGain);
+    nGain.connect(this.mixBus);
     noise.start(time);
-    noise.stop(time + 0.1);
+    noise.stop(time + 0.075);
 
-    // 8-bit body pop
+    // Short ~280Hz atabaque woody pulse
     const osc = this.ctx.createOscillator();
     const oGain = this.ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(240, time);
-    osc.frequency.exponentialRampToValueAtTime(110, time + 0.06);
-    oGain.gain.setValueAtTime(gainPeak * 0.45, time);
-    oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.07);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(295, time);
+    osc.frequency.exponentialRampToValueAtTime(255, time + 0.045);
+
+    oGain.gain.setValueAtTime(gainPeak * 0.85, time);
+    oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.055);
+
     osc.connect(oGain);
-    oGain.connect(this.masterGain);
+    oGain.connect(this.mixBus);
     osc.start(time);
-    osc.stop(time + 0.08);
+    osc.stop(time + 0.065);
   }
 
+  // Ultra-short 8-bit high-pitched hi-hat
   private triggerHat(time: number, gainPeak: number) {
-    if (!this.ctx || !this.masterGain || !this.noiseBuffer) return;
+    if (!this.ctx || !this.mixBus || !this.noiseBuffer) return;
+
     const noise = this.ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
+
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'highpass';
-    filter.frequency.value = 6500;
+    filter.frequency.value = 7800;
+
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(gainPeak, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.035);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.028);
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(this.mixBus);
     noise.start(time);
-    noise.stop(time + 0.04);
+    noise.stop(time + 0.035);
   }
 
-  private triggerBass(time: number, freq: number, boosted: boolean) {
-    if (!this.ctx || !this.masterGain) return;
+  // Sustained 808 chiptune sub-bass (triangle wave following minor chord progression)
+  private triggerSubBass(time: number, freq: number, duration: number, boosted: boolean) {
+    if (!this.ctx || !this.mixBus) return;
+
     const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
-    osc.type = boosted ? 'square' : 'triangle';
+
+    osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, time);
 
-    const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = boosted ? 420 : 280;
+    filter.frequency.value = boosted ? 340 : 240;
 
-    gain.gain.setValueAtTime(boosted ? 0.24 : 0.22, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + STEP_DURATION * 1.8);
+    const peak = boosted ? 0.42 : 0.31;
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(peak, time + 0.015);
+    gain.gain.setValueAtTime(peak * 0.88, time + Math.max(0.04, duration * 0.65));
+    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(this.mixBus);
     osc.start(time);
-    osc.stop(time + STEP_DURATION * 1.9);
+    osc.stop(time + duration + 0.02);
 
-    // Extra sub-octave thump when JBL is upgraded
+    // JBL 8-Bit reinforcement: extra warm sine sub punch
     if (boosted) {
       const sub = this.ctx.createOscillator();
       const sGain = this.ctx.createGain();
       sub.type = 'sine';
-      sub.frequency.setValueAtTime(freq / 2, time);
-      sGain.gain.setValueAtTime(0.22, time);
-      sGain.gain.exponentialRampToValueAtTime(0.001, time + STEP_DURATION * 1.7);
+      sub.frequency.setValueAtTime(freq, time);
+
+      sGain.gain.setValueAtTime(0.001, time);
+      sGain.gain.linearRampToValueAtTime(0.24, time + 0.018);
+      sGain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+
       sub.connect(sGain);
-      sGain.connect(this.masterGain);
+      sGain.connect(this.mixBus);
       sub.start(time);
-      sub.stop(time + STEP_DURATION * 1.8);
+      sub.stop(time + duration + 0.02);
     }
   }
 
-  private triggerLead(time: number, freq: number) {
-    if (!this.ctx || !this.masterGain) return;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(freq, time);
-    // Subtle chiptune pitch glide
-    osc.frequency.setValueAtTime(freq * 1.01, time + 0.04);
+  // Soft lo-fi minor chord pad (sine waves with smooth nocturnal envelope)
+  private triggerNocturnalPad(time: number, notes: number[], duration: number) {
+    if (!this.ctx || !this.mixBus) return;
 
-    gain.gain.setValueAtTime(0.09, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + STEP_DURATION * 1.5);
+    const padGain = this.ctx.createGain();
+    padGain.gain.setValueAtTime(0.0005, time);
+    padGain.gain.linearRampToValueAtTime(0.048, time + 0.18);
+    padGain.gain.setValueAtTime(0.04, time + duration * 0.72);
+    padGain.gain.exponentialRampToValueAtTime(0.0005, time + duration);
 
-    osc.connect(gain);
-    gain.connect(this.masterGain);
-    osc.start(time);
-    osc.stop(time + STEP_DURATION * 1.6);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1100;
+
+    filter.connect(padGain);
+    padGain.connect(this.mixBus);
+
+    for (const freq of notes) {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, time);
+      osc.connect(filter);
+      osc.start(time);
+      osc.stop(time + duration + 0.03);
+    }
   }
 
-  private triggerCowbell(time: number) {
-    if (!this.ctx || !this.masterGain) return;
+  // Slow atmospheric nocturnal arpeggio (gentle filtered triangle + soft echo)
+  private triggerNocturnalArp(time: number, freq: number, gainPeak: number) {
+    if (!this.ctx || !this.mixBus || !this.echoInput) return;
+
     const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(587, time);
-    gain.gain.setValueAtTime(0.055, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
-    osc.connect(gain);
-    gain.connect(this.masterGain);
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, time);
+
+    filter.type = 'lowpass';
+    filter.frequency.value = 1500;
+
+    const dur = STEP_DURATION * 2.6;
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(gainPeak, time + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.mixBus);
+    gain.connect(this.echoInput);
+
     osc.start(time);
-    osc.stop(time + 0.06);
+    osc.stop(time + dur + 0.02);
+  }
+
+  // JBL 8-Bit Upgrade: Catchy 8-bit square melodic lead with moderate volume and light echo
+  private triggerJblLead(time: number, freq: number, duration: number) {
+    if (!this.ctx || !this.mixBus || !this.echoInput) return;
+
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, time);
+
+    // Soften raw square harmonics slightly so it stays pleasant in chiptune style
+    filter.type = 'lowpass';
+    filter.frequency.value = 2200;
+
+    const releaseTime = Math.max(0.08, duration * 0.92);
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(0.072, time + 0.01);
+    gain.gain.setValueAtTime(0.056, time + releaseTime * 0.55);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + releaseTime);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.mixBus);
+    gain.connect(this.echoInput);
+
+    osc.start(time);
+    osc.stop(time + releaseTime + 0.02);
   }
 }
 
