@@ -23,6 +23,8 @@ interface HookahSvgProps {
   coalHeat?: number | null;
   coalStatusOverride?: CoalStatus;
   compact?: boolean;
+  isGold?: boolean;
+  usedKaloud?: boolean;
 }
 
 export const HookahPixelArt: React.FC<HookahSvgProps> = ({
@@ -44,6 +46,8 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
   coalHeat = 80,
   coalStatusOverride,
   compact = false,
+  isGold = false,
+  usedKaloud = false,
 }) => {
   const vase = VASES.find((v) => v.id === vaseId) ?? VASES[0];
   const stem = STEMS.find((s) => s.id === stemId) ?? STEMS[0];
@@ -52,7 +56,18 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
   const hose = HOSES.find((h) => h.id === hoseId) ?? HOSES[0];
   const essence = getEssenceById(essenceId);
 
-  const coalStatus = coalStatusOverride ?? getCoalStatus(coalHeat ?? 0);
+  // Override palette when Setup Premium / Narguile de Ouro is owned
+  const vaseColor = isGold ? '#f59e0b' : vase.color;
+  const stemColor = isGold ? '#eab308' : stem.color;
+  const stemAccent = isGold ? '#fef08a' : stem.accent;
+  const trayColor = isGold ? '#fbbf24' : tray.color;
+  const trayAccent = isGold ? '#fef9c3' : tray.accent;
+  const roshColor = isGold ? '#d97706' : rosh.color;
+  const roshAccent = isGold ? '#fde047' : rosh.accent;
+  const hoseColor = isGold ? '#ca8a04' : hose.color;
+  const hoseAccent = isGold ? '#fef08a' : hose.accent;
+
+  const coalStatus = coalStatusOverride ?? getCoalStatus(coalHeat ?? 0, usedKaloud);
   const coalColor =
     coalStatus === 'ideal'
       ? '#f97316'
@@ -70,7 +85,11 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
   return (
     <svg
       viewBox="0 0 180 220"
-      className={`${compact ? 'w-20 h-24' : 'w-44 h-52'} select-none drop-shadow-[0_6px_0_rgba(0,0,0,0.45)]`}
+      className={`${compact ? 'w-20 h-24' : 'w-44 h-52'} select-none ${
+        isGold
+          ? 'drop-shadow-[0_0_12px_rgba(250,204,21,0.55)]'
+          : 'drop-shadow-[0_6px_0_rgba(0,0,0,0.45)]'
+      }`}
       shapeRendering="crispEdges"
     >
       {/* Subtle table shadow */}
@@ -88,23 +107,23 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
           <path
             d="M 102 118 L 128 118 L 140 130 L 146 154 L 140 176 L 154 182 L 160 162 L 164 134"
             fill="none"
-            stroke={hose.color}
+            stroke={hoseColor}
             strokeWidth="6"
           />
           {/* Mouthpiece */}
-          <rect x="159" y="114" width="10" height="24" fill={hose.accent} stroke="#0b070d" strokeWidth="2" />
+          <rect x="159" y="114" width="10" height="24" fill={hoseAccent} stroke="#0b070d" strokeWidth="2" />
         </g>
       )}
 
       {/* Vase outline & glass */}
       <g>
         {/* Neck */}
-        <rect x="74" y="122" width="32" height="18" fill={vase.color} stroke="#0b070d" strokeWidth="3" />
+        <rect x="74" y="122" width="32" height="18" fill={vaseColor} stroke="#0b070d" strokeWidth="3" />
         {/* Bulb */}
         <polygon
           points="74,140 106,140 124,166 124,194 114,202 66,202 56,194 56,166"
-          fill={vase.color}
-          fillOpacity="0.45"
+          fill={vaseColor}
+          fillOpacity={isGold ? '0.68' : '0.45'}
           stroke="#0b070d"
           strokeWidth="3"
         />
@@ -128,7 +147,7 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
           </g>
         )}
         {/* Glass highlight */}
-        <rect x="64" y="164" width="6" height="24" fill="#ffffff" fillOpacity="0.35" />
+        <rect x="64" y="164" width="6" height="24" fill="#ffffff" fillOpacity={isGold ? '0.6' : '0.35'} />
 
         {/* Vase dirt spots */}
         {vaseDirt > 10 && (
@@ -147,11 +166,11 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
           {/* Downstem visible inside water */}
           <rect x="86" y="128" width="8" height="58" fill="#94a3b8" fillOpacity="0.7" />
           {/* Main body */}
-          <rect x="80" y="64" width="20" height="62" fill={stem.color} stroke="#0b070d" strokeWidth="3" />
-          <rect x="84" y="68" width="4" height="52" fill={stem.accent} />
+          <rect x="80" y="64" width="20" height="62" fill={stemColor} stroke="#0b070d" strokeWidth="3" />
+          <rect x="84" y="68" width="4" height="52" fill={stemAccent} />
           {/* Decorative rings */}
-          <rect x="75" y="112" width="30" height="10" fill={stem.accent} stroke="#0b070d" strokeWidth="2" />
-          <rect x="77" y="84" width="26" height="8" fill={stem.accent} stroke="#0b070d" strokeWidth="2" />
+          <rect x="75" y="112" width="30" height="10" fill={stemAccent} stroke="#0b070d" strokeWidth="2" />
+          <rect x="77" y="84" width="26" height="8" fill={stemAccent} stroke="#0b070d" strokeWidth="2" />
         </g>
       )}
 
@@ -160,11 +179,11 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
         <g>
           <polygon
             points="46,60 134,60 124,70 56,70"
-            fill={tray.color}
+            fill={trayColor}
             stroke="#0b070d"
             strokeWidth="3"
           />
-          <rect x="54" y="62" width="72" height="3" fill={tray.accent} />
+          <rect x="54" y="62" width="72" height="3" fill={trayAccent} />
         </g>
       )}
 
@@ -172,15 +191,15 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
       {(trayAttached || essencePacked || foilPlaced) && (
         <g>
           {/* Rosh base */}
-          <rect x="82" y="48" width="16" height="14" fill={rosh.color} stroke="#0b070d" strokeWidth="3" />
+          <rect x="82" y="48" width="16" height="14" fill={roshColor} stroke="#0b070d" strokeWidth="3" />
           {/* Rosh cup */}
           <polygon
             points="66,30 114,30 106,50 74,50"
-            fill={rosh.color}
+            fill={roshColor}
             stroke="#0b070d"
             strokeWidth="3"
           />
-          <rect x="72" y="34" width="6" height="12" fill={rosh.accent} fillOpacity="0.5" />
+          <rect x="72" y="34" width="6" height="12" fill={roshAccent} fillOpacity="0.5" />
 
           {/* Rosh dirt */}
           {roshDirt > 10 && (
@@ -199,32 +218,50 @@ export const HookahPixelArt: React.FC<HookahSvgProps> = ({
             </g>
           )}
 
-          {/* Aluminum foil */}
-          {foilPlaced && (
+          {/* Kaloud Heat Manager OR Aluminum foil */}
+          {foilPlaced && usedKaloud ? (
             <g>
-              <rect x="64" y="26" width="52" height="10" fill="#e2e8f0" stroke="#0b070d" strokeWidth="2" />
-              <rect x="68" y="28" width="44" height="3" fill="#ffffff" />
+              <rect x="64" y="22" width="52" height="12" fill="#94a3b8" stroke="#0b070d" strokeWidth="2" />
+              <rect x="68" y="24" width="44" height="4" fill="#f1f5f9" />
+              <rect x="114" y="24" width="10" height="5" fill="#1e293b" stroke="#0b070d" strokeWidth="1.5" />
             </g>
+          ) : (
+            foilPlaced && (
+              <g>
+                <rect x="64" y="26" width="52" height="10" fill="#e2e8f0" stroke="#0b070d" strokeWidth="2" />
+                <rect x="68" y="28" width="44" height="3" fill="#ffffff" />
+              </g>
+            )
           )}
 
           {/* Coals on top */}
           {coalsPlaced && (
             <g className={coalStatus === 'ideal' ? 'animate-ember' : ''}>
-              <rect x="70" y="16" width="12" height="12" fill={coalColor} stroke="#0b070d" strokeWidth="2" />
-              <rect x="84" y="14" width="12" height="12" fill={coalColor} stroke="#0b070d" strokeWidth="2" />
-              <rect x="98" y="16" width="12" height="12" fill={coalColor} stroke="#0b070d" strokeWidth="2" />
+              <rect x="70" y="14" width="12" height="12" fill={coalColor} stroke="#0b070d" strokeWidth="2" />
+              <rect x="84" y="12" width="12" height="12" fill={coalColor} stroke="#0b070d" strokeWidth="2" />
+              <rect x="98" y="14" width="12" height="12" fill={coalColor} stroke="#0b070d" strokeWidth="2" />
               {coalStatus === 'ideal' && (
                 <>
-                  <rect x="73" y="19" width="4" height="4" fill="#fde047" />
-                  <rect x="87" y="17" width="4" height="4" fill="#fde047" />
-                  <rect x="101" y="19" width="4" height="4" fill="#fde047" />
+                  <rect x="73" y="17" width="4" height="4" fill="#fde047" />
+                  <rect x="87" y="15" width="4" height="4" fill="#fde047" />
+                  <rect x="101" y="17" width="4" height="4" fill="#fde047" />
                   {/* Wisps of pixel smoke */}
-                  <rect x="78" y="4" width="6" height="6" fill="#e2e8f0" fillOpacity="0.55" />
-                  <rect x="92" y="2" width="8" height="6" fill="#e2e8f0" fillOpacity="0.4" />
+                  <rect x="78" y="2" width="6" height="6" fill="#e2e8f0" fillOpacity="0.55" />
+                  <rect x="92" y="0" width="8" height="6" fill="#e2e8f0" fillOpacity="0.4" />
                 </>
               )}
             </g>
           )}
+        </g>
+      )}
+
+      {/* Golden Sparkles when Setup Premium / Ouro */}
+      {isGold && (
+        <g className="animate-pulse">
+          <rect x="38" y="76" width="6" height="6" fill="#fef08a" />
+          <rect x="134" y="148" width="6" height="6" fill="#fde047" />
+          <rect x="46" y="168" width="5" height="5" fill="#fef9c3" />
+          <rect x="124" y="42" width="5" height="5" fill="#fef08a" />
         </g>
       )}
     </svg>
@@ -238,6 +275,7 @@ interface DrinkSvgProps {
   hasLime?: boolean;
   shaking?: boolean;
   compact?: boolean;
+  isFreezer?: boolean;
 }
 
 export const DrinkPixelArt: React.FC<DrinkSvgProps> = ({
@@ -247,6 +285,7 @@ export const DrinkPixelArt: React.FC<DrinkSvgProps> = ({
   hasLime = false,
   shaking = false,
   compact = false,
+  isFreezer = false,
 }) => {
   const drink = getDrinkById(drinkId);
   const ratio = Math.max(0, Math.min(1, fillRatio));
@@ -256,15 +295,16 @@ export const DrinkPixelArt: React.FC<DrinkSvgProps> = ({
 
   const isCopao = drink.glassType === 'copao';
   const isLowball = drink.glassType === 'lowball';
-  const showLime =
-    hasLime || drinkId === 'caipirinha' || drinkId === 'agua-gas';
+  const showLime = hasLime || drinkId === 'caipirinha' || drinkId === 'agua-gas';
 
   return (
     <svg
       viewBox="0 0 120 145"
-      className={`${compact ? 'w-16 h-20' : 'w-36 h-44'} select-none drop-shadow-[0_5px_0_rgba(0,0,0,0.45)] ${
-        shaking ? 'animate-shake' : ''
-      }`}
+      className={`${compact ? 'w-16 h-20' : 'w-36 h-44'} select-none ${
+        isFreezer
+          ? 'drop-shadow-[0_0_10px_rgba(34,211,238,0.55)]'
+          : 'drop-shadow-[0_5px_0_rgba(0,0,0,0.45)]'
+      } ${shaking ? 'animate-shake' : ''}`}
       shapeRendering="crispEdges"
     >
       {/* Shadow */}
@@ -287,7 +327,7 @@ export const DrinkPixelArt: React.FC<DrinkSvgProps> = ({
               : '30,32 90,32 84,126 36,126'
         }
         fill="#e0f2fe"
-        fillOpacity="0.22"
+        fillOpacity={isFreezer ? '0.35' : '0.22'}
         stroke="#0b070d"
         strokeWidth="4"
       />
@@ -338,10 +378,106 @@ export const DrinkPixelArt: React.FC<DrinkSvgProps> = ({
         y={isCopao ? 26 : isLowball ? 46 : 30}
         width={isCopao ? 76 : isLowball ? 72 : 64}
         height="5"
-        fill="#f8fafc"
+        fill={isFreezer ? '#cffafe' : '#f8fafc'}
         stroke="#0b070d"
         strokeWidth="2"
       />
+
+      {/* Freezer Trincando frost sparkles */}
+      {isFreezer && (
+        <g className="animate-pulse">
+          <rect x="14" y="46" width="5" height="5" fill="#67e8f9" />
+          <rect x="100" y="62" width="5" height="5" fill="#cffafe" />
+          <rect x="18" y="96" width="4" height="4" fill="#a5f3fc" />
+        </g>
+      )}
     </svg>
   );
 };
+
+// Pixel-art JBL 8-Bit Speaker on the Counter
+export const JblSpeakerPixelArt: React.FC<{ active?: boolean }> = ({ active = true }) => (
+  <svg
+    viewBox="0 0 88 54"
+    className="w-20 h-12 select-none drop-shadow-[0_4px_0_rgba(0,0,0,0.6)]"
+    shapeRendering="crispEdges"
+  >
+    {/* Handle */}
+    <rect x="28" y="4" width="32" height="5" fill="#18181b" stroke="#0b070d" strokeWidth="2" />
+    {/* Cylindrical body */}
+    <rect x="8" y="10" width="72" height="34" rx="4" fill="#dc2626" stroke="#0b070d" strokeWidth="3" />
+    {/* Grille mesh */}
+    <rect x="16" y="14" width="56" height="26" fill="#18181b" />
+    {/* Left & right woofers */}
+    <rect
+      x="18"
+      y="18"
+      width="16"
+      height="18"
+      fill="#3f3f46"
+      stroke="#0b070d"
+      strokeWidth="2"
+      className={active ? 'animate-pulse' : ''}
+    />
+    <rect x="23" y="23" width="6" height="8" fill="#f97316" />
+    <rect
+      x="54"
+      y="18"
+      width="16"
+      height="18"
+      fill="#3f3f46"
+      stroke="#0b070d"
+      strokeWidth="2"
+      className={active ? 'animate-pulse' : ''}
+    />
+    <rect x="59" y="23" width="6" height="8" fill="#f97316" />
+    {/* Center badge */}
+    <rect x="37" y="22" width="14" height="10" fill="#f97316" stroke="#0b070d" strokeWidth="2" />
+    <rect x="40" y="25" width="8" height="4" fill="#ffffff" />
+    {/* Sound waves */}
+    {active && (
+      <g className="animate-pulse">
+        <rect x="2" y="18" width="3" height="16" fill="#22d3ee" />
+        <rect x="83" y="18" width="3" height="16" fill="#22d3ee" />
+      </g>
+    )}
+  </svg>
+);
+
+// Pixel-art Wall TV showing a soccer match
+export const CounterTvPixelArt: React.FC = () => (
+  <svg
+    viewBox="0 0 112 76"
+    className="w-28 h-20 select-none drop-shadow-[0_4px_0_rgba(0,0,0,0.65)]"
+    shapeRendering="crispEdges"
+  >
+    {/* TV Frame */}
+    <rect x="4" y="4" width="104" height="62" fill="#18181b" stroke="#0b070d" strokeWidth="4" />
+    {/* Stand / Bracket */}
+    <rect x="46" y="66" width="20" height="6" fill="#3f3f46" stroke="#0b070d" strokeWidth="2" />
+    {/* Soccer Pitch Screen */}
+    <rect x="10" y="10" width="92" height="50" fill="#16a34a" />
+    {/* Pitch stripes */}
+    <rect x="24" y="10" width="16" height="50" fill="#15803d" />
+    <rect x="56" y="10" width="16" height="50" fill="#15803d" />
+    <rect x="88" y="10" width="14" height="50" fill="#15803d" />
+    {/* Center line & box */}
+    <rect x="55" y="10" width="2" height="50" fill="#ffffff" fillOpacity="0.7" />
+    <rect x="10" y="24" width="10" height="22" fill="none" stroke="#ffffff" strokeWidth="2" />
+    <rect x="92" y="24" width="10" height="22" fill="none" stroke="#ffffff" strokeWidth="2" />
+    {/* Scoreboard HUD */}
+    <rect x="14" y="12" width="32" height="8" fill="#09090b" />
+    <rect x="16" y="14" width="6" height="4" fill="#ffffff" />
+    <rect x="24" y="14" width="4" height="4" fill="#fbbf24" />
+    <rect x="30" y="14" width="6" height="4" fill="#ef4444" />
+    {/* Pixel Players */}
+    <rect x="32" y="34" width="5" height="8" fill="#ffffff" stroke="#000" strokeWidth="1" />
+    <rect x="48" y="26" width="5" height="8" fill="#ffffff" stroke="#000" strokeWidth="1" />
+    <rect x="66" y="38" width="5" height="8" fill="#ef4444" stroke="#000" strokeWidth="1" />
+    <rect x="78" y="28" width="5" height="8" fill="#ef4444" stroke="#000" strokeWidth="1" />
+    {/* Animated Ball */}
+    <rect x="53" y="33" width="5" height="5" fill="#fef08a" className="animate-bounce" />
+    {/* LIVE dot */}
+    <rect x="90" y="13" width="5" height="5" fill="#ef4444" className="animate-pulse" />
+  </svg>
+);

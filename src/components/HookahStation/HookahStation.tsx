@@ -27,9 +27,12 @@ type SubStep = 'sink' | 'parts' | 'build' | 'foil';
 export const HookahStation: React.FC = () => {
   const {
     hookah,
+    unlockedEssences,
+    hasUpgrade,
     setHookahPart,
     scrubVase,
     scrubRosh,
+    washAllInstant,
     addWater,
     resetWater,
     attachStem,
@@ -38,6 +41,8 @@ export const HookahStation: React.FC = () => {
     packEssence,
     placeFoil,
     pokeFoilHole,
+    pokeAllFoilHoles,
+    burners,
     burner,
     putCoalsOnBurner,
     discardBurnerCoals,
@@ -52,6 +57,12 @@ export const HookahStation: React.FC = () => {
   const [scrubSpark, setScrubSpark] = useState<string | null>(null);
   const [isDraggingWash, setIsDraggingWash] = useState(false);
   const lastDragScrubRef = useRef(0);
+
+  const hasElectricBrush = hasUpgrade('electric-brush');
+  const hasFoilFork = hasUpgrade('foil-fork');
+  const hasDualBurner = hasUpgrade('dual-burner');
+  const hasKaloud = hasUpgrade('kaloud');
+  const hasGoldHookah = hasUpgrade('gold-hookah');
 
   // Hold-to-fill water loop
   useEffect(() => {
@@ -82,13 +93,21 @@ export const HookahStation: React.FC = () => {
   };
 
   const pokedCount = hookah.foilHoles.filter(Boolean).length;
-  const coalStatus = getCoalStatus(burner.heat);
+  const anyBurnerHasCoals = burners.some((b) => b.hasCoals);
+  const primaryCoalStatus = getCoalStatus(burner.heat, hasKaloud);
   const isClean = hookah.vaseDirt === 0 && hookah.roshDirt === 0;
   const isAssembled = hookah.stemAttached && hookah.trayAttached && hookah.hoseAttached;
   const waterInIdeal = hookah.waterLevel >= 65 && hookah.waterLevel <= 82;
-  const canSendToTray = isAssembled && hookah.waterLevel > 15 && hookah.essencePacked && hookah.foilPlaced && hookah.coalsPlaced;
+  const canSendToTray =
+    isAssembled &&
+    hookah.waterLevel > 15 &&
+    hookah.essencePacked &&
+    (hasKaloud || hookah.foilPlaced) &&
+    hookah.coalsPlaced;
 
   const selectedEssence = getEssenceById(hookah.essenceId);
+  const visibleBurnerIndices = hasDualBurner ? [0, 1] : [0];
+  const idealEndPercent = hasKaloud ? 96 : 90;
 
   return (
     <section
@@ -112,7 +131,8 @@ export const HookahStation: React.FC = () => {
                 💨 ESTAÇÃO DA TABACARIA
               </h2>
               <p className="text-lg text-zinc-300 leading-none mt-1">
-                1. Lave na pia → 2. Escolha peças &amp; essência → 3. Monte &amp; água → 4. Alumínio &amp; carvão
+                1. Lave na pia → 2. Escolha peças &amp; essência → 3. Monte &amp; água → 4.{' '}
+                {hasKaloud ? 'Kaloud & carvão' : 'Alumínio & carvão'}
               </p>
             </div>
             <button
@@ -128,7 +148,11 @@ export const HookahStation: React.FC = () => {
             {[
               { id: 'sink' as SubStep, label: '1. PIA', done: isClean },
               { id: 'parts' as SubStep, label: '2. PEÇAS', done: true },
-              { id: 'build' as SubStep, label: '3. MONTAR', done: isAssembled && hookah.waterLevel >= 50 },
+              {
+                id: 'build' as SubStep,
+                label: '3. MONTAR',
+                done: isAssembled && hookah.waterLevel >= 50,
+              },
               { id: 'foil' as SubStep, label: '4. ROSH', done: hookah.coalsPlaced },
             ].map((s) => (
               <button
@@ -150,13 +174,28 @@ export const HookahStation: React.FC = () => {
           {/* STEP 1: PIA / HIGIENIZAÇÃO */}
           {activeSub === 'sink' && (
             <div className="bg-[#141c24] border-3 border-[#0b070d] p-4 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-pixel text-[11px] text-cyan-300">
                   🚰 PIA DE HIGIENIZAÇÃO
                 </span>
-                <span className="text-lg text-cyan-100">
-                  Clique ou arraste o mouse para esfregar!
-                </span>
+                {hasElectricBrush && !isClean ? (
+                  <button
+                    id="btn-electric-wash-all"
+                    onClick={() => {
+                      washAllInstant();
+                      triggerSpark('⚡');
+                    }}
+                    className="pixel-btn bg-cyan-400 text-black font-pixel text-[9px] px-3 py-1.5"
+                  >
+                    ⚡ ESCOVA ELÉTRICA: LAVAR TUDO (1 CLIQUE)
+                  </button>
+                ) : (
+                  <span className="text-lg text-cyan-100">
+                    {hasElectricBrush
+                      ? '⚡ Escova Elétrica equipada!'
+                      : 'Clique ou arraste o mouse para esfregar!'}
+                  </span>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -166,7 +205,7 @@ export const HookahStation: React.FC = () => {
                     setIsDraggingWash(true);
                     if (hookah.vaseDirt > 0) {
                       scrubVase();
-                      triggerSpark('🫧');
+                      triggerSpark(hasElectricBrush ? '⚡' : '🫧');
                     }
                   }}
                   onPointerMove={() => handleDragScrub('vase')}
@@ -205,7 +244,11 @@ export const HookahStation: React.FC = () => {
                     />
                   </div>
                   <div className="text-center text-base text-cyan-200 mt-1.5 pointer-events-none">
-                    {hookah.vaseDirt === 0 ? 'Brilhando!' : '🧽 Clique / Arraste p/ lavar'}
+                    {hookah.vaseDirt === 0
+                      ? 'Brilhando!'
+                      : hasElectricBrush
+                        ? '⚡ 1 clique p/ limpar'
+                        : '🧽 Clique / Arraste p/ lavar'}
                   </div>
                 </div>
 
@@ -215,7 +258,7 @@ export const HookahStation: React.FC = () => {
                     setIsDraggingWash(true);
                     if (hookah.roshDirt > 0) {
                       scrubRosh();
-                      triggerSpark('✨');
+                      triggerSpark(hasElectricBrush ? '⚡' : '✨');
                     }
                   }}
                   onPointerMove={() => handleDragScrub('rosh')}
@@ -249,7 +292,11 @@ export const HookahStation: React.FC = () => {
                     />
                   </div>
                   <div className="text-center text-base text-cyan-200 mt-1.5 pointer-events-none">
-                    {hookah.roshDirt === 0 ? 'Sem cinzas!' : '🧽 Clique / Arraste p/ lavar'}
+                    {hookah.roshDirt === 0
+                      ? 'Sem cinzas!'
+                      : hasElectricBrush
+                        ? '⚡ 1 clique p/ limpar'
+                        : '🧽 Clique / Arraste p/ lavar'}
                   </div>
                 </div>
               </div>
@@ -268,36 +315,50 @@ export const HookahStation: React.FC = () => {
           {/* STEP 2: SELEÇÃO DE PEÇAS & ESSÊNCIAS */}
           {activeSub === 'parts' && (
             <div className="space-y-3">
-              {/* 10 Essences Grid */}
+              {/* 10 Essences Grid (respects unlockedEssences) */}
               <div className="bg-[#160e1c] border-3 border-[#0b070d] p-2.5">
                 <div className="font-pixel text-[9px] text-amber-300 mb-2">
-                  ESSÊNCIAS (10) — ESCOLHIDA: {selectedEssence.name.toUpperCase()}
+                  ESSÊNCIAS ({unlockedEssences.length}/{ESSENCES.length} LIBERADAS) — ESCOLHIDA:{' '}
+                  {selectedEssence.name.toUpperCase()}
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
                   {ESSENCES.map((ess) => {
+                    const unlocked = unlockedEssences.includes(ess.id);
                     const selected = hookah.essenceId === ess.id;
                     return (
                       <button
                         key={ess.id}
                         id={`essence-${ess.id}`}
+                        disabled={!unlocked}
+                        title={
+                          unlocked
+                            ? `${ess.name} (${ess.tag})`
+                            : 'Compre esta essência na Loja!'
+                        }
                         onClick={() => setHookahPart('essenceId', ess.id)}
                         className={`pixel-btn px-2 py-1.5 text-left flex flex-col gap-0.5 ${
-                          selected
-                            ? 'bg-amber-400 text-black'
-                            : 'bg-[#2a1b33] text-zinc-100'
+                          !unlocked
+                            ? 'bg-[#1a121f] text-zinc-500'
+                            : selected
+                              ? 'bg-amber-400 text-black'
+                              : 'bg-[#2a1b33] text-zinc-100'
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
                           <span
                             className="w-3 h-3 border border-black shrink-0"
-                            style={{ backgroundColor: ess.color }}
+                            style={{ backgroundColor: unlocked ? ess.color : '#3f3f46' }}
                           />
                           <span className="font-bold text-base leading-none whitespace-nowrap">
                             {ess.name}
                           </span>
                         </div>
-                        <span className={`text-xs leading-none ${selected ? 'text-black/75' : 'text-zinc-400'}`}>
-                          {ess.tag} • R${ess.price}
+                        <span
+                          className={`text-xs leading-none ${
+                            selected ? 'text-black/75' : 'text-zinc-400'
+                          }`}
+                        >
+                          {unlocked ? `${ess.tag} • R$${ess.price}` : '🔒 Loja'}
                         </span>
                       </button>
                     );
@@ -461,16 +522,16 @@ export const HookahStation: React.FC = () => {
                   onClick={() => setActiveSub('foil')}
                   className="pixel-btn bg-fuchsia-500 text-white font-pixel text-[10px] py-2 mt-1"
                 >
-                  PRÓXIMO: ROSH, ALUMÍNIO &amp; CARVÃO →
+                  PRÓXIMO: ROSH &amp; CARVÃO →
                 </button>
               </div>
             </div>
           )}
 
-          {/* STEP 4: ESSÊNCIA NO ROSH + ALUMÍNIO + FURAR + CARVÃO */}
+          {/* STEP 4: ESSÊNCIA NO ROSH + ALUMÍNIO (OR KALOUD) + CARVÃO */}
           {activeSub === 'foil' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Pack Essence + Place Foil */}
+              {/* Pack Essence + Place Foil + Coals */}
               <div className="bg-[#181221] border-3 border-[#0b070d] p-4 flex flex-col gap-3">
                 <div className="font-pixel text-[10px] text-amber-300">
                   PREPARO DO ROSH ({selectedEssence.name.toUpperCase()})
@@ -490,100 +551,142 @@ export const HookahStation: React.FC = () => {
                   <span>{hookah.essencePacked ? 'OK ✓' : '📦'}</span>
                 </button>
 
-                <button
-                  id="btn-place-foil"
-                  disabled={!hookah.essencePacked || hookah.foilPlaced}
-                  onClick={placeFoil}
-                  className={`pixel-btn py-3 px-3 font-pixel text-[10px] flex justify-between items-center ${
-                    hookah.foilPlaced
-                      ? 'bg-emerald-700 text-white'
-                      : 'bg-zinc-200 text-black'
-                  }`}
-                >
-                  <span>2) ESTICAR PAPEL ALUMÍNIO</span>
-                  <span>{hookah.foilPlaced ? 'OK ✓' : '🪙'}</span>
-                </button>
+                {hasKaloud ? (
+                  <div className="p-2.5 bg-cyan-950/60 border-2 border-cyan-500 text-cyan-200 text-base">
+                    🛡️ <strong>Kaloud equipado!</strong> Etapa do alumínio eliminada — já pode por
+                    os carvões direto!
+                  </div>
+                ) : (
+                  <button
+                    id="btn-place-foil"
+                    disabled={!hookah.essencePacked || hookah.foilPlaced}
+                    onClick={placeFoil}
+                    className={`pixel-btn py-3 px-3 font-pixel text-[10px] flex justify-between items-center ${
+                      hookah.foilPlaced
+                        ? 'bg-emerald-700 text-white'
+                        : 'bg-zinc-200 text-black'
+                    }`}
+                  >
+                    <span>2) ESTICAR PAPEL ALUMÍNIO</span>
+                    <span>{hookah.foilPlaced ? 'OK ✓' : '🪙'}</span>
+                  </button>
+                )}
 
                 <button
                   id="btn-place-coals"
-                  disabled={!hookah.foilPlaced || hookah.coalsPlaced || !burner.hasCoals}
-                  onClick={placeCoalsOnRosh}
+                  disabled={
+                    (!hasKaloud && !hookah.foilPlaced) ||
+                    !hookah.essencePacked ||
+                    hookah.coalsPlaced ||
+                    !anyBurnerHasCoals
+                  }
+                  onClick={() => placeCoalsOnRosh()}
                   className={`pixel-btn py-3 px-3 font-pixel text-[10px] flex justify-between items-center ${
                     hookah.coalsPlaced
                       ? 'bg-emerald-700 text-white'
-                      : coalStatus === 'ideal'
+                      : primaryCoalStatus === 'ideal'
                         ? 'bg-orange-400 text-black animate-pulse'
                         : 'bg-orange-600 text-white'
                   }`}
                 >
-                  <span>3) POR CARVÕES NO ROSH</span>
+                  <span>{hasKaloud ? '2)' : '3)'} POR CARVÕES NO ROSH</span>
                   <span>
                     {hookah.coalsPlaced
                       ? 'OK ✓'
-                      : !burner.hasCoals
+                      : !anyBurnerHasCoals
                         ? 'ACENDA →'
                         : `${Math.round(burner.heat)}%`}
                   </span>
                 </button>
 
-                {!burner.hasCoals && !hookah.coalsPlaced && (
+                {!anyBurnerHasCoals && !hookah.coalsPlaced && (
                   <p className="text-base text-amber-300">
                     ⚠ Coloque os carvões no <strong>Fogareiro</strong> ao lado primeiro!
                   </p>
                 )}
               </div>
 
-              {/* Foil Poking Minigame */}
+              {/* Foil Poking Minigame OR Kaloud Display */}
               <div className="bg-[#14131c] border-3 border-[#0b070d] p-4 flex flex-col items-center justify-between gap-2">
-                <div className="w-full flex items-center justify-between">
-                  <span className="font-pixel text-[10px] text-cyan-300">FURAR ALUMÍNIO</span>
-                  <span className="font-pixel text-[10px] text-white">
-                    {pokedCount}/{FOIL_HOLE_COUNT}
-                  </span>
-                </div>
-
-                {!hookah.foilPlaced ? (
-                  <div className="w-40 h-40 rounded-full border-4 border-dashed border-zinc-600 flex items-center justify-center text-center p-3 text-lg text-zinc-400">
-                    Coloque a essência e o alumínio primeiro!
+                {hasKaloud ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 p-2">
+                    <span className="text-5xl">🛡️</span>
+                    <div className="font-pixel text-[10px] text-cyan-300">
+                      KALOUD CONTROLADOR DE CALOR
+                    </div>
+                    <p className="text-lg text-zinc-300 leading-snug">
+                      100% automático! Sem alumínio, sem furação e brasa segura até{' '}
+                      <strong>96%</strong> no fogareiro.
+                    </p>
                   </div>
                 ) : (
-                  <div className="relative w-44 h-44 rounded-full bg-gradient-to-br from-zinc-200 via-zinc-300 to-zinc-400 border-4 border-[#0b070d] shadow-inner select-none">
-                    {FOIL_DOTS.map((dot, idx) => {
-                      const poked = hookah.foilHoles[idx];
-                      return (
-                        <button
-                          key={idx}
-                          id={`foil-hole-${idx}`}
-                          onClick={() => pokeFoilHole(idx)}
-                          style={{ left: `${dot.x}%`, top: `${dot.y}%` }}
-                          className={`absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-2 cursor-pointer transition-transform ${
-                            poked
-                              ? 'bg-[#120d16] border-zinc-600 scale-90'
-                              : 'bg-amber-300/80 border-red-600 hover:scale-125 animate-pulse'
-                          }`}
-                          title={poked ? 'Furado!' : 'Clique para furar'}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
+                  <>
+                    <div className="w-full flex items-center justify-between">
+                      <span className="font-pixel text-[10px] text-cyan-300">FURAR ALUMÍNIO</span>
+                      <span className="font-pixel text-[10px] text-white">
+                        {pokedCount}/{FOIL_HOLE_COUNT}
+                      </span>
+                    </div>
 
-                <span className="text-base text-zinc-300">
-                  {pokedCount === FOIL_HOLE_COUNT
-                    ? '✨ Furação perfeita!'
-                    : 'Clique nos pontinhos amarelos!'}
-                </span>
+                    {!hookah.foilPlaced ? (
+                      <div className="w-40 h-40 rounded-full border-4 border-dashed border-zinc-600 flex items-center justify-center text-center p-3 text-lg text-zinc-400">
+                        Coloque a essência e o alumínio primeiro!
+                      </div>
+                    ) : (
+                      <>
+                        {hasFoilFork && pokedCount < FOIL_HOLE_COUNT && (
+                          <button
+                            id="btn-foil-fork-all"
+                            onClick={pokeAllFoilHoles}
+                            className="pixel-btn w-full bg-amber-400 text-black font-pixel text-[9px] py-2"
+                          >
+                            🍴 GARFO FURADOR: FURAR TUDO (1 CLIQUE)
+                          </button>
+                        )}
+                        <div className="relative w-44 h-44 rounded-full bg-gradient-to-br from-zinc-200 via-zinc-300 to-zinc-400 border-4 border-[#0b070d] shadow-inner select-none">
+                          {FOIL_DOTS.map((dot, idx) => {
+                            const poked = hookah.foilHoles[idx];
+                            return (
+                              <button
+                                key={idx}
+                                id={`foil-hole-${idx}`}
+                                onClick={() => pokeFoilHole(idx)}
+                                style={{ left: `${dot.x}%`, top: `${dot.y}%` }}
+                                className={`absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full border-2 cursor-pointer transition-transform ${
+                                  poked
+                                    ? 'bg-[#120d16] border-zinc-600 scale-90'
+                                    : 'bg-amber-300/80 border-red-600 hover:scale-125 animate-pulse'
+                                }`}
+                                title={poked ? 'Furado!' : 'Clique para furar'}
+                              />
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+
+                    <span className="text-base text-zinc-300">
+                      {pokedCount === FOIL_HOLE_COUNT
+                        ? '✨ Furação perfeita!'
+                        : hasFoilFork
+                          ? '🍴 1 clique fura tudo!'
+                          : 'Clique nos pontinhos amarelos!'}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           )}
         </div>
 
-        {/* Right Column: Live Hookah Preview + Global Coal Burner */}
+        {/* Right Column: Live Hookah Preview + Global Coal Burner(s) */}
         <div className="xl:col-span-4 flex flex-col gap-3">
           {/* Live Hookah Visual Preview */}
           <div className="pixel-panel bg-wood-counter p-4 flex flex-col items-center justify-between gap-2">
-            <div className="w-full flex items-center justify-between">
-              <span className="font-pixel text-[10px] text-amber-200">SEU NARGUILE</span>
+            <div className="w-full flex items-center justify-between gap-1">
+              <span className="font-pixel text-[10px] text-amber-200">
+                {hasGoldHookah ? '👑 NARGUILE OURO' : 'SEU NARGUILE'}
+              </span>
               <span className="text-base px-2 py-0.5 bg-black/50 text-cyan-200 border border-black">
                 {selectedEssence.name}
               </span>
@@ -606,6 +709,8 @@ export const HookahStation: React.FC = () => {
               foilPlaced={hookah.foilPlaced}
               coalsPlaced={hookah.coalsPlaced}
               coalHeat={hookah.coalHeatAtPlacement}
+              isGold={hasGoldHookah}
+              usedKaloud={hasKaloud}
             />
 
             <button
@@ -621,99 +726,111 @@ export const HookahStation: React.FC = () => {
             </button>
           </div>
 
-          {/* Global Real-time Coal Burner */}
-          <div className="pixel-panel bg-[#211316] p-4 space-y-3">
+          {/* Global Real-time Coal Burner(s) */}
+          <div className="pixel-panel bg-[#211316] p-3.5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-pixel text-[10px] text-orange-400">
-                🔥 FOGAREIRO GLOBAL
+                🔥 {hasDualBurner ? 'FOGAREIRO 2 BOCAS' : 'FOGAREIRO GLOBAL'}
               </span>
-              <span className="font-pixel text-[10px] text-amber-200">
-                {burner.hasCoals ? `${Math.round(burner.heat)}%` : 'DESLIGADO'}
-              </span>
-            </div>
-
-            {/* Coil Visual */}
-            <div className="h-16 bg-[#12090b] border-3 border-black flex items-center justify-center gap-3 relative overflow-hidden">
-              {burner.hasCoals ? (
-                <>
-                  {[0, 1, 2].map((c) => (
-                    <div
-                      key={c}
-                      className={`w-9 h-9 border-2 border-black transition-colors ${
-                        coalStatus === 'ideal'
-                          ? 'bg-orange-500 shadow-[0_0_14px_#f97316] animate-pulse'
-                          : coalStatus === 'heating'
-                            ? 'bg-orange-900'
-                            : coalStatus === 'ash'
-                              ? 'bg-zinc-400'
-                              : 'bg-zinc-800'
-                      }`}
-                    />
-                  ))}
-                </>
-              ) : (
-                <span className="text-lg text-zinc-500">Resistência vazia</span>
+              {hasKaloud && (
+                <span className="font-pixel text-[8px] px-1.5 py-0.5 bg-cyan-900 text-cyan-200 border border-black">
+                  KALOUD 70–96%
+                </span>
               )}
             </div>
 
-            {/* Heat Gauge with Ideal Band 70-90% */}
-            <div className="relative w-full h-5 bg-black border-2 border-zinc-600 overflow-hidden">
-              <div
-                className="absolute top-0 bottom-0 bg-orange-400/35 border-x-2 border-orange-300 z-10"
-                style={{ left: '70%', width: '20%' }}
-              />
-              <div
-                className={`h-full transition-all duration-150 ${
-                  coalStatus === 'ideal'
-                    ? 'bg-orange-500'
-                    : coalStatus === 'ash'
-                      ? 'bg-zinc-400'
-                      : 'bg-amber-600'
-                }`}
-                style={{ width: `${burner.heat}%` }}
-              />
-            </div>
-
-            <div className="text-base leading-tight text-zinc-200">
-              {!burner.hasCoals
-                ? 'Acenda os carvões! O timer continua rodando mesmo se você for pra Adega.'
-                : coalStatus === 'ideal'
-                  ? '🔥 EM BRASA! Ponto perfeito (70–90%). Coloque no rosh agora!'
-                  : coalStatus === 'ash'
-                    ? '💀 Passou do ponto e virou cinza! Descarte e acenda novos.'
-                    : coalStatus === 'heating'
-                      ? '⏳ Quase aceso... aguarde a faixa laranja!'
-                      : '⏳ Ainda apagado... esquentando no fogareiro.'}
-            </div>
-
-            <div className="flex gap-2">
-              {!burner.hasCoals ? (
-                <button
-                  id="btn-start-burner"
-                  onClick={putCoalsOnBurner}
-                  className="pixel-btn flex-1 bg-orange-500 text-black font-pixel text-[10px] py-2.5"
+            {visibleBurnerIndices.map((slotIdx) => {
+              const slot = burners[slotIdx];
+              const slotStatus = getCoalStatus(slot.heat, hasKaloud);
+              return (
+                <div
+                  key={slotIdx}
+                  className="bg-[#160c0e] border-2 border-[#0b070d] p-2.5 space-y-2"
                 >
-                  🔥 ACENDER CARVÕES
-                </button>
-              ) : (
-                <>
-                  <button
-                    disabled={!hookah.foilPlaced || hookah.coalsPlaced}
-                    onClick={placeCoalsOnRosh}
-                    className="pixel-btn flex-1 bg-amber-400 text-black font-pixel text-[10px] py-2.5"
-                  >
-                    POR NO ROSH
-                  </button>
-                  <button
-                    onClick={discardBurnerCoals}
-                    className="pixel-btn bg-zinc-700 text-white font-pixel text-[10px] px-3 py-2.5"
-                    title="Descartar carvões"
-                  >
-                    🗑
-                  </button>
-                </>
-              )}
-            </div>
+                  <div className="flex items-center justify-between">
+                    <span className="font-pixel text-[9px] text-amber-300">
+                      {hasDualBurner ? `BOCA ${slotIdx + 1}` : 'RESISTÊNCIA'}
+                    </span>
+                    <span className="font-pixel text-[9px] text-amber-100">
+                      {slot.hasCoals ? `${Math.round(slot.heat)}%` : 'DESLIGADA'}
+                    </span>
+                  </div>
+
+                  {/* Coals */}
+                  <div className="h-12 bg-[#0f0709] border-2 border-black flex items-center justify-center gap-2.5">
+                    {slot.hasCoals ? (
+                      [0, 1, 2].map((c) => (
+                        <div
+                          key={c}
+                          className={`w-7 h-7 border-2 border-black transition-colors ${
+                            slotStatus === 'ideal'
+                              ? 'bg-orange-500 shadow-[0_0_12px_#f97316] animate-pulse'
+                              : slotStatus === 'heating'
+                                ? 'bg-orange-900'
+                                : slotStatus === 'ash'
+                                  ? 'bg-zinc-400'
+                                  : 'bg-zinc-800'
+                          }`}
+                        />
+                      ))
+                    ) : (
+                      <span className="text-base text-zinc-500">Resistência vazia</span>
+                    )}
+                  </div>
+
+                  {/* Heat Gauge */}
+                  <div className="relative w-full h-4 bg-black border-2 border-zinc-600 overflow-hidden">
+                    <div
+                      className="absolute top-0 bottom-0 bg-orange-400/35 border-x-2 border-orange-300 z-10"
+                      style={{ left: '70%', width: `${idealEndPercent - 70}%` }}
+                    />
+                    <div
+                      className={`h-full transition-all duration-150 ${
+                        slotStatus === 'ideal'
+                          ? 'bg-orange-500'
+                          : slotStatus === 'ash'
+                            ? 'bg-zinc-400'
+                            : 'bg-amber-600'
+                      }`}
+                      style={{ width: `${slot.heat}%` }}
+                    />
+                  </div>
+
+                  <div className="flex gap-2">
+                    {!slot.hasCoals ? (
+                      <button
+                        id={`btn-start-burner-${slotIdx}`}
+                        onClick={() => putCoalsOnBurner(slotIdx)}
+                        className="pixel-btn flex-1 bg-orange-500 text-black font-pixel text-[9px] py-2"
+                      >
+                        🔥 ACENDER CARVÕES
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          disabled={
+                            (!hasKaloud && !hookah.foilPlaced) ||
+                            !hookah.essencePacked ||
+                            hookah.coalsPlaced
+                          }
+                          onClick={() => placeCoalsOnRosh(slotIdx)}
+                          className="pixel-btn flex-1 bg-amber-400 text-black font-pixel text-[9px] py-2"
+                        >
+                          POR NO ROSH
+                        </button>
+                        <button
+                          onClick={() => discardBurnerCoals(slotIdx)}
+                          className="pixel-btn bg-zinc-700 text-white font-pixel text-[9px] px-2.5 py-2"
+                          title="Descartar carvões"
+                        >
+                          🗑
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

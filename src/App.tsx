@@ -1,8 +1,10 @@
 import React from 'react';
 import { BarStation } from './components/BarStation/BarStation';
 import { CounterStation } from './components/Counter/CounterStation';
+import { EllenTutorialModal } from './components/EllenTutorialModal';
 import { HookahStation } from './components/HookahStation/HookahStation';
 import { OrderTicket } from './components/OrderTicket';
+import { ShopModal } from './components/ShopModal';
 import { TitleScreen } from './components/TitleScreen';
 import { TopNav } from './components/TopNav';
 import { GameProvider, useGame } from './state/gameStore';
@@ -35,6 +37,10 @@ const GameShell: React.FC = () => {
         {/* Persistent Side Order Ticket across all stations */}
         {showSideTicket && <OrderTicket />}
       </main>
+
+      {/* Modals */}
+      <ShopModal />
+      <EllenTutorialModal />
     </div>
   );
 };

@@ -8,9 +8,11 @@ export const OrderTicket: React.FC = () => {
   const {
     currentOrder,
     elapsedSeconds,
+    patience,
     trayHookah,
     trayDrink,
-    burner,
+    burners,
+    hasUpgrade,
     setActiveTab,
   } = useGame();
 
@@ -33,20 +35,59 @@ export const OrderTicket: React.FC = () => {
   const needsDrink = currentOrder.orderType === 'drink' || currentOrder.orderType === 'combo';
   const essence = currentOrder.essenceId ? getEssenceById(currentOrder.essenceId) : null;
   const drink = currentOrder.drinkId ? getDrinkById(currentOrder.drinkId) : null;
-  const coalStatus = getCoalStatus(burner.heat);
+
+  const hasKaloud = hasUpgrade('kaloud');
+  const hasNeon = hasUpgrade('neon-sign');
+  const roundedPatience = Math.round(patience);
+
+  const patienceColor =
+    roundedPatience > 65
+      ? 'bg-emerald-500'
+      : roundedPatience >= 30
+        ? 'bg-amber-400'
+        : 'bg-rose-600 animate-pulse';
+
+  const tipBonusLabel =
+    roundedPatience > 65
+      ? hasNeon
+        ? '😎 +55% gorjeta'
+        : '😎 +40% gorjeta'
+      : roundedPatience >= 30
+        ? '🙂 +15% gorjeta'
+        : '😤 sem gorjeta!';
+
+  const activeBurners = burners
+    .map((b, idx) => ({ ...b, idx }))
+    .filter((b) => b.hasCoals);
 
   return (
     <aside className="order-ticket p-3 w-full lg:w-64 shrink-0 flex flex-col gap-2.5">
       {/* Header */}
       <div className="border-b-2 border-dashed border-[#8c7a5b] pb-2 flex items-center justify-between">
-        <span className="font-pixel text-[10px] text-[#3a281f]">COMANDA #{currentOrder.id.slice(-3).toUpperCase()}</span>
-        <span
-          className={`font-pixel text-[10px] px-1.5 py-0.5 border border-[#3a281f] ${
-            elapsedSeconds > 60 ? 'bg-red-200 text-red-900' : 'bg-amber-200 text-[#271b16]'
-          }`}
-        >
+        <span className="font-pixel text-[10px] text-[#3a281f]">
+          COMANDA #{currentOrder.id.slice(-3).toUpperCase()}
+        </span>
+        <span className="font-pixel text-[10px] px-1.5 py-0.5 border border-[#3a281f] bg-amber-200 text-[#271b16]">
           ⏱ {elapsedSeconds}s
         </span>
+      </div>
+
+      {/* Live Patience Bar */}
+      <div className="bg-[#e8dcc0] border-2 border-[#a8946e] p-2 space-y-1">
+        <div className="flex items-center justify-between text-sm leading-none font-bold text-[#271b16]">
+          <span>PACIÊNCIA</span>
+          <span>{roundedPatience}%</span>
+        </div>
+        <div className="w-full h-3.5 bg-[#271b16] border border-[#0b070d] overflow-hidden relative">
+          {/* 30% and 65% markers */}
+          <div className="absolute top-0 bottom-0 left-[30%] w-px bg-white/40 z-10" />
+          <div className="absolute top-0 bottom-0 left-[65%] w-px bg-white/40 z-10" />
+          <div
+            className={`h-full transition-all duration-150 ${patienceColor}`}
+            style={{ width: `${roundedPatience}%` }}
+          />
+        </div>
+        <div className="text-sm leading-none text-[#4a3724] font-bold">{tipBonusLabel}</div>
       </div>
 
       {/* Customer Mini Portrait */}
@@ -95,7 +136,7 @@ export const OrderTicket: React.FC = () => {
               </span>
             </div>
             <div className="text-sm text-[#5c4b34] mt-0.5">
-              Lavar pia • Água • Alumínio • Brasa
+              {hasKaloud ? 'Pia • Água • Kaloud • Brasa' : 'Pia • Água • Alumínio • Brasa'}
             </div>
           </button>
         )}
@@ -122,31 +163,35 @@ export const OrderTicket: React.FC = () => {
         )}
       </div>
 
-      {/* Live Global Burner Alert inside Ticket */}
-      {burner.hasCoals && (
-        <button
-          onClick={() => setActiveTab('hookah')}
-          className={`p-2 border-2 border-[#0b070d] text-left cursor-pointer ${
-            coalStatus === 'ideal'
-              ? 'bg-orange-400 text-black animate-pulse'
-              : coalStatus === 'ash'
-                ? 'bg-zinc-700 text-white'
-                : 'bg-[#2a1c2e] text-amber-200'
-          }`}
-        >
-          <div className="font-pixel text-[9px] flex justify-between">
-            <span>🔥 FOGAREIRO</span>
-            <span>{Math.round(burner.heat)}%</span>
-          </div>
-          <div className="text-base leading-tight mt-0.5">
-            {coalStatus === 'ideal'
-              ? 'PONTO IDEAL! Tira agora!'
-              : coalStatus === 'ash'
-                ? 'Virou cinza! Troque o carvão.'
-                : 'Acendendo os carvões...'}
-          </div>
-        </button>
-      )}
+      {/* Live Global Burner Alerts inside Ticket */}
+      {activeBurners.map((slot) => {
+        const coalStatus = getCoalStatus(slot.heat, hasKaloud);
+        return (
+          <button
+            key={slot.idx}
+            onClick={() => setActiveTab('hookah')}
+            className={`p-2 border-2 border-[#0b070d] text-left cursor-pointer ${
+              coalStatus === 'ideal'
+                ? 'bg-orange-400 text-black animate-pulse'
+                : coalStatus === 'ash'
+                  ? 'bg-zinc-700 text-white'
+                  : 'bg-[#2a1c2e] text-amber-200'
+            }`}
+          >
+            <div className="font-pixel text-[9px] flex justify-between">
+              <span>🔥 BOCA {slot.idx + 1}</span>
+              <span>{Math.round(slot.heat)}%</span>
+            </div>
+            <div className="text-base leading-tight mt-0.5">
+              {coalStatus === 'ideal'
+                ? 'PONTO IDEAL! Tira agora!'
+                : coalStatus === 'ash'
+                  ? 'Virou cinza! Troque o carvão.'
+                  : 'Acendendo os carvões...'}
+            </div>
+          </button>
+        );
+      })}
     </aside>
   );
 };
