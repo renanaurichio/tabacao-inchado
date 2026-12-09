@@ -1,0 +1,435 @@
+import React from 'react';
+import { CHARACTERS } from '../../data/characters';
+import { getDrinkById } from '../../data/drinks';
+import { getEssenceById } from '../../data/essences';
+import { CUSTOMERS_PER_DAY, useGame } from '../../state/gameStore';
+import { DrinkPixelArt, HookahPixelArt } from '../PixelVisuals';
+
+export const CounterStation: React.FC = () => {
+  const {
+    phase,
+    day,
+    dayGoal,
+    dayRevenue,
+    dayTips,
+    dayScores,
+    currentOrder,
+    lastEvaluation,
+    trayHookah,
+    trayDrink,
+    clearTrayHookah,
+    clearTrayDrink,
+    startShift,
+    acceptCurrentOrder,
+    deliverOrder,
+    nextCustomer,
+    nextDay,
+    setActiveTab,
+  } = useGame();
+
+  const ellen = CHARACTERS.ellen;
+
+  // --- DAY INTRO (Ellen passes the shift goal & tips) ---
+  if (phase === 'day_intro') {
+    const ellenLine = ellen.greetings[(day - 1) % ellen.greetings.length];
+    return (
+      <section className="flex-1 flex flex-col">
+        <div className="pixel-panel bg-brick-wall relative overflow-hidden flex-1 flex flex-col justify-between min-h-[520px]">
+          {/* Neon sign on brick wall */}
+          <div className="pt-5 px-4 flex justify-center">
+            <div className="neon-sign-box px-6 py-2.5 animate-neon text-center">
+              <span className="font-pixel text-sm sm:text-lg neon-text-purple">
+                TABACÃO INCHADO
+              </span>
+              <span className="block font-pixel text-[9px] neon-text-cyan mt-1">
+                NOITE #{day} — ABERTURA DO TURNO
+              </span>
+            </div>
+          </div>
+
+          {/* Ellen at Counter */}
+          <div className="flex flex-col md:flex-row items-center md:items-end justify-center gap-6 px-6 pt-6">
+            <img
+              src={ellen.avatar}
+              alt="Ellen"
+              className="w-52 h-52 sm:w-60 sm:h-60 object-contain pixelated animate-char-enter drop-shadow-[0_6px_0_rgba(0,0,0,0.65)]"
+            />
+            <div className="pixel-panel bg-[#f6eed8] text-[#271b16] p-4 sm:p-5 max-w-md mb-6 relative">
+              <div className="font-pixel text-[10px] text-fuchsia-800 mb-2">
+                ★ ELLEN (DONA DO TABACÃO)
+              </div>
+              <p className="text-2xl leading-snug mb-3">“{ellenLine}”</p>
+              <div className="bg-[#e8dcc0] border-2 border-[#a8946e] p-2.5 text-lg space-y-1">
+                <div>
+                  <strong>Meta do Dia {day}:</strong> R$ {dayGoal}
+                </div>
+                <div>
+                  <strong>Movimento previsto:</strong> {CUSTOMERS_PER_DAY} clientes na fila
+                </div>
+                {day === 1 && (
+                  <div className="text-base text-[#5a4530] pt-1 border-t border-[#c4b18e]">
+                    Dica: Acenda os carvões no fogareiro da Tabacaria enquanto prepara o drink na
+                    Adega!
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Wooden Counter Surface */}
+          <div className="bg-wood-counter border-t-4 border-[#0b070d] p-5 flex justify-center">
+            <button
+              id="btn-start-shift"
+              onClick={startShift}
+              className="pixel-btn bg-emerald-400 hover:bg-emerald-300 text-[#120d16] font-pixel text-xs sm:text-sm px-8 py-3.5"
+            >
+              ▶ COMEÇAR EXPEDIENTE (DIA {day})
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // --- DAY SUMMARY (End of shift report + Ellen's verdict + Next Day) ---
+  if (phase === 'day_summary') {
+    const avgScore =
+      dayScores.length > 0
+        ? Math.round(dayScores.reduce((a, b) => a + b, 0) / dayScores.length)
+        : 0;
+    const dayTotal = dayRevenue + dayTips;
+    const hitGoal = dayTotal >= dayGoal;
+
+    const ellenVerdict = hitGoal
+      ? 'Bateu a meta com folga!! A casa bombou hoje, tô orgulhosa! Amanhã tem mais.'
+      : avgScore >= 70
+        ? 'Quase batemos a meta! O atendimento foi legal, amanhã a gente arrebenta!'
+        : 'Hoje foi puxado, hein? Capricha mais na higiene do vaso e no ponto do carvão amanhã!';
+
+    return (
+      <section className="flex-1 flex flex-col">
+        <div className="pixel-panel bg-brick-wall relative overflow-hidden flex-1 flex flex-col justify-between min-h-[520px]">
+          <div className="pt-5 px-4 flex justify-center">
+            <div className="neon-sign-box px-6 py-2.5 text-center">
+              <span className="font-pixel text-sm sm:text-lg neon-text-amber">
+                FECHAMENTO DO DIA {day}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col md:flex-row items-center md:items-end justify-center gap-6 px-6 pt-4">
+            <img
+              src={ellen.avatar}
+              alt="Ellen"
+              className="w-48 h-48 sm:w-56 sm:h-56 object-contain pixelated animate-char-enter"
+            />
+            <div className="pixel-panel bg-[#1e1424] p-5 max-w-lg w-full mb-4 space-y-4">
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="bg-[#2c1d35] border-2 border-[#0b070d] p-2.5">
+                  <div className="font-pixel text-[8px] text-amber-300">VENDAS</div>
+                  <div className="text-2xl text-emerald-300 font-bold mt-1">R$ {dayRevenue}</div>
+                </div>
+                <div className="bg-[#2c1d35] border-2 border-[#0b070d] p-2.5">
+                  <div className="font-pixel text-[8px] text-cyan-300">GORJETAS</div>
+                  <div className="text-2xl text-amber-300 font-bold mt-1">R$ {dayTips}</div>
+                </div>
+                <div className="bg-[#2c1d35] border-2 border-[#0b070d] p-2.5">
+                  <div className="font-pixel text-[8px] text-fuchsia-300">NOTA MÉDIA</div>
+                  <div className="text-2xl text-white font-bold mt-1">{avgScore}%</div>
+                </div>
+              </div>
+
+              <div
+                className={`p-3 border-2 border-[#0b070d] text-xl flex items-center justify-between ${
+                  hitGoal ? 'bg-emerald-900/60 text-emerald-200' : 'bg-amber-900/50 text-amber-200'
+                }`}
+              >
+                <span>Total do Turno: <strong>R$ {dayTotal}</strong></span>
+                <span className="font-pixel text-[10px]">
+                  {hitGoal ? '✓ META BATIDA!' : `META: R$ ${dayGoal}`}
+                </span>
+              </div>
+
+              <div className="bg-[#f6eed8] text-[#271b16] p-3 border-2 border-[#0b070d]">
+                <div className="font-pixel text-[9px] text-fuchsia-800 mb-1">
+                  COMENTÁRIO DA ELLEN:
+                </div>
+                <p className="text-xl leading-snug">“{ellenVerdict}”</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-wood-counter border-t-4 border-[#0b070d] p-5 flex justify-center">
+            <button
+              id="btn-next-day"
+              onClick={nextDay}
+              className="pixel-btn bg-amber-400 hover:bg-amber-300 text-[#120d16] font-pixel text-xs sm:text-sm px-8 py-3.5"
+            >
+              🌙 PRÓXIMO DIA (DIA {day + 1})
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // --- ACTIVE COUNTER SERVICE ---
+  if (!currentOrder) return null;
+  const customer = CHARACTERS[currentOrder.customerId];
+  const canDeliver = currentOrder.accepted && !lastEvaluation && (trayHookah !== null || trayDrink !== null);
+
+  return (
+    <section className="flex-1 flex flex-col">
+      <div className="pixel-panel bg-brick-wall relative overflow-hidden flex-1 flex flex-col justify-between min-h-[540px]">
+        {/* Background Wall Shelves + Neon Sign */}
+        <div className="pt-4 px-4 flex flex-col items-center gap-3 relative z-10">
+          <div className="neon-sign-box px-6 py-2 animate-neon">
+            <h1 className="font-pixel text-sm sm:text-xl neon-text-purple tracking-wider">
+              TABACÃO INCHADO
+            </h1>
+          </div>
+
+          {/* Decorative pixel shelf bottles & essences */}
+          <div className="hidden sm:flex items-end gap-4 px-6 py-1.5 border-b-4 border-[#4d2f22] bg-black/25">
+            {['#22d3ee', '#f43f5e', '#facc15', '#a855f7', '#4ade80', '#fb923c', '#38bdf8'].map(
+              (color, i) => (
+                <div key={i} className="flex flex-col items-center">
+                  <div className="w-2 h-2 bg-zinc-200 border border-black" />
+                  <div
+                    className="w-4 h-7 border-2 border-black"
+                    style={{ backgroundColor: color }}
+                  />
+                </div>
+              )
+            )}
+          </div>
+        </div>
+
+        {/* Customer Stage & Speech / Evaluation */}
+        <div className="flex-1 flex flex-col md:flex-row items-center md:items-end justify-center gap-5 px-4 sm:px-6 pt-4 relative z-10">
+          {/* Customer Sprite */}
+          <div className="flex flex-col items-center shrink-0">
+            <img
+              key={customer.id}
+              src={customer.avatar}
+              alt={customer.name}
+              className="w-48 h-48 sm:w-56 sm:h-56 object-contain pixelated animate-char-enter drop-shadow-[0_6px_0_rgba(0,0,0,0.65)]"
+            />
+          </div>
+
+          {/* Speech Bubble OR Evaluation Card */}
+          {!lastEvaluation ? (
+            <div className="pixel-panel bg-[#f6eed8] text-[#271b16] p-4 sm:p-5 max-w-md w-full mb-5">
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-pixel text-xs text-[#3b2016]">{customer.name}</span>
+                <span className="font-pixel text-[9px] px-2 py-0.5 bg-amber-300 border border-black">
+                  {currentOrder.orderType === 'combo'
+                    ? 'COMBO'
+                    : currentOrder.orderType === 'hookah'
+                      ? 'NARGUILE'
+                      : 'ADEGA'}
+                </span>
+              </div>
+              <p className="text-2xl leading-snug mb-3">“{currentOrder.speech}”</p>
+
+              {!currentOrder.accepted ? (
+                <button
+                  id="btn-accept-order"
+                  onClick={acceptCurrentOrder}
+                  className="pixel-btn w-full bg-emerald-400 hover:bg-emerald-300 text-[#120d16] font-pixel text-xs py-3"
+                >
+                  ✓ ACEITAR PEDIDO &amp; FIXAR COMANDA
+                </button>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {(currentOrder.orderType === 'hookah' || currentOrder.orderType === 'combo') &&
+                    !trayHookah && (
+                      <button
+                        onClick={() => setActiveTab('hookah')}
+                        className="pixel-btn flex-1 bg-fuchsia-500 text-white font-pixel text-[10px] py-2.5 px-3"
+                      >
+                        💨 IR P/ TABACARIA
+                      </button>
+                    )}
+                  {(currentOrder.orderType === 'drink' || currentOrder.orderType === 'combo') &&
+                    !trayDrink && (
+                      <button
+                        onClick={() => setActiveTab('bar')}
+                        className="pixel-btn flex-1 bg-cyan-400 text-[#120d16] font-pixel text-[10px] py-2.5 px-3"
+                      >
+                        🍹 IR P/ ADEGA
+                      </button>
+                    )}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Evaluation Result Card + Ellen's Reaction */
+            <div className="pixel-panel bg-[#1d1323] p-4 max-w-lg w-full mb-4 space-y-3">
+              <div className="flex items-center justify-between border-b-2 border-[#392442] pb-2">
+                <div>
+                  <div className="font-pixel text-[10px] text-amber-300">AVALIAÇÃO DO PEDIDO</div>
+                  <p className="text-xl text-[#f5efe6] mt-0.5">“{lastEvaluation.customerLine}”</p>
+                </div>
+                <div
+                  className={`font-pixel text-xl px-3 py-2 border-3 border-black ${
+                    lastEvaluation.totalScore >= 80
+                      ? 'bg-emerald-400 text-black'
+                      : lastEvaluation.totalScore >= 60
+                        ? 'bg-amber-400 text-black'
+                        : 'bg-rose-500 text-white'
+                  }`}
+                >
+                  {lastEvaluation.totalScore}%
+                </div>
+              </div>
+
+              {/* Breakdown */}
+              <div className="grid grid-cols-4 gap-1.5 text-center text-base">
+                <div className="bg-[#2b1c34] p-1.5 border border-black">
+                  <div className="text-xs text-zinc-400">Itens</div>
+                  <div className="font-bold text-white">{lastEvaluation.itemScore}%</div>
+                </div>
+                <div className="bg-[#2b1c34] p-1.5 border border-black">
+                  <div className="text-xs text-zinc-400">Higiene</div>
+                  <div className="font-bold text-cyan-300">{lastEvaluation.hygieneScore}%</div>
+                </div>
+                <div className="bg-[#2b1c34] p-1.5 border border-black">
+                  <div className="text-xs text-zinc-400">Preparo</div>
+                  <div className="font-bold text-amber-300">{lastEvaluation.minigameScore}%</div>
+                </div>
+                <div className="bg-[#2b1c34] p-1.5 border border-black">
+                  <div className="text-xs text-zinc-400">Tempo</div>
+                  <div className="font-bold text-emerald-300">{lastEvaluation.speedScore}%</div>
+                </div>
+              </div>
+
+              {/* Notes */}
+              <ul className="text-base text-zinc-200 space-y-0.5">
+                {lastEvaluation.details.map((d, i) => (
+                  <li key={i}>• {d}</li>
+                ))}
+              </ul>
+
+              {/* Payment & Ellen's Comment */}
+              <div className="flex items-center justify-between bg-[#13221a] border-2 border-black px-3 py-2 text-xl">
+                <span className="text-emerald-300">
+                  Pagamento: <strong>R$ {lastEvaluation.payment}</strong>
+                </span>
+                <span className="text-amber-300">
+                  Gorjeta: <strong>+R$ {lastEvaluation.tip}</strong>
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3 bg-[#f6eed8] text-[#271b16] p-2.5 border-2 border-black">
+                <img
+                  src={ellen.avatar}
+                  alt="Ellen"
+                  className="w-14 h-14 object-contain pixelated bg-[#2a1c2e] border-2 border-black shrink-0"
+                />
+                <div>
+                  <div className="font-pixel text-[8px] text-fuchsia-800">
+                    ELLEN {lastEvaluation.ellenMood === 'happy' ? '★ ELOGIOU!' : lastEvaluation.ellenMood === 'angry' ? '⚠ DEU BRONCA!' : '• OBSERVOU'}
+                  </div>
+                  <p className="text-lg leading-tight mt-0.5">“{lastEvaluation.ellenLine}”</p>
+                </div>
+              </div>
+
+              <button
+                id="btn-next-customer"
+                onClick={nextCustomer}
+                className="pixel-btn w-full bg-amber-400 hover:bg-amber-300 text-[#120d16] font-pixel text-xs py-3"
+              >
+                ▶ PRÓXIMO CLIENTE
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Wooden Delivery Counter & Tray */}
+        <div className="bg-wood-counter border-t-4 border-[#0b070d] p-4">
+          <div className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            {/* Delivery Tray */}
+            <div className="flex items-center gap-4">
+              <div className="font-pixel text-[10px] text-amber-200/80 uppercase">
+                BANDEJA DE<br />ENTREGA:
+              </div>
+
+              {/* Hookah Slot */}
+              <div className="w-28 h-24 bg-[#231410] border-3 border-[#0b070d] flex flex-col items-center justify-center relative p-1">
+                {trayHookah ? (
+                  <>
+                    <HookahPixelArt
+                      vaseId={trayHookah.vaseId}
+                      stemId={trayHookah.stemId}
+                      trayId={trayHookah.trayId}
+                      roshId={trayHookah.roshId}
+                      hoseId={trayHookah.hoseId}
+                      essenceId={trayHookah.essenceId}
+                      waterLevel={75}
+                      stemAttached
+                      trayAttached
+                      hoseAttached
+                      essencePacked
+                      foilPlaced
+                      coalsPlaced
+                      coalStatusOverride={trayHookah.coalStatus}
+                      compact
+                    />
+                    <span className="text-xs bg-black/80 text-amber-200 px-1 absolute bottom-0.5">
+                      {getEssenceById(trayHookah.essenceId).shortName}
+                    </span>
+                    <button
+                      onClick={clearTrayHookah}
+                      title="Descartar narguile"
+                      className="absolute -top-2 -right-2 w-5 h-5 bg-rose-600 text-white text-xs border border-black cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-sm text-amber-200/40 text-center">
+                    💨 Vazio
+                  </span>
+                )}
+              </div>
+
+              {/* Drink Slot */}
+              <div className="w-28 h-24 bg-[#231410] border-3 border-[#0b070d] flex flex-col items-center justify-center relative p-1">
+                {trayDrink ? (
+                  <>
+                    <DrinkPixelArt drinkId={trayDrink.drinkId} fillRatio={1} hasIce compact />
+                    <span className="text-xs bg-black/80 text-cyan-200 px-1 absolute bottom-0.5 truncate max-w-full">
+                      {getDrinkById(trayDrink.drinkId).shortName}
+                    </span>
+                    <button
+                      onClick={clearTrayDrink}
+                      title="Descartar bebida"
+                      className="absolute -top-2 -right-2 w-5 h-5 bg-rose-600 text-white text-xs border border-black cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-sm text-amber-200/40 text-center">
+                    🍹 Vazio
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Deliver Button */}
+            <button
+              id="btn-deliver-order"
+              disabled={!canDeliver}
+              onClick={deliverOrder}
+              className="pixel-btn bg-emerald-400 hover:bg-emerald-300 text-[#120d16] font-pixel text-xs px-6 py-3.5 w-full sm:w-auto"
+            >
+              🛎 ENTREGAR PEDIDO
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

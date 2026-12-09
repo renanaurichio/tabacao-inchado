@@ -1,0 +1,135 @@
+import React from 'react';
+import { getCoalStatus, useGame, type StationTab } from '../state/gameStore';
+
+export const TopNav: React.FC = () => {
+  const {
+    activeTab,
+    setActiveTab,
+    day,
+    dayGoal,
+    dayRevenue,
+    dayTips,
+    totalMoney,
+    currentIndex,
+    queue,
+    burner,
+    trayHookah,
+    trayDrink,
+    muted,
+    toggleMute,
+  } = useGame();
+
+  const coalStatus = getCoalStatus(burner.heat);
+  const coalBadgeColor =
+    coalStatus === 'ideal'
+      ? 'bg-orange-500 text-black animate-pulse'
+      : coalStatus === 'ash'
+        ? 'bg-zinc-500 text-white'
+        : coalStatus === 'heating'
+          ? 'bg-amber-700 text-amber-100'
+          : 'bg-zinc-800 text-zinc-300';
+
+  const tabs: { id: StationTab; label: string; icon: string; badge?: string }[] = [
+    {
+      id: 'counter',
+      label: 'BALCÃO',
+      icon: '🏪',
+      badge: trayHookah || trayDrink ? 'PRONTO!' : undefined,
+    },
+    {
+      id: 'hookah',
+      label: 'TABACARIA',
+      icon: '💨',
+      badge: burner.hasCoals
+        ? coalStatus === 'ideal'
+          ? '🔥 BRASA!'
+          : coalStatus === 'ash'
+            ? '⚠️ CINZA'
+            : `${Math.round(burner.heat)}%`
+        : undefined,
+    },
+    {
+      id: 'bar',
+      label: 'ADEGA',
+      icon: '🍹',
+    },
+  ];
+
+  const dayTotal = dayRevenue + dayTips;
+
+  return (
+    <header className="w-full bg-[#1a101f] border-b-4 border-[#0b070d] px-3 py-2 sticky top-0 z-30">
+      <div className="max-w-7xl mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+        {/* Brand + Day HUD */}
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="px-2 py-1 bg-[#120918] border-2 border-fuchsia-500 shadow-[0_0_10px_rgba(217,70,239,0.45)]">
+            <span className="font-pixel text-[9px] xl:text-[11px] neon-text-purple tracking-wider whitespace-nowrap">
+              TABACÃO INCHADO
+            </span>
+          </div>
+          <div className="hidden md:flex items-center gap-1.5 text-base leading-none whitespace-nowrap">
+            <span className="px-2 py-1 bg-[#2a1c2e] border-2 border-[#0b070d] text-amber-300">
+              DIA {day}
+            </span>
+            <span className="px-2 py-1 bg-[#2a1c2e] border-2 border-[#0b070d] text-cyan-300">
+              {Math.min(currentIndex + 1, queue.length)}/{queue.length}
+            </span>
+          </div>
+        </div>
+
+        {/* Station Navigation Tabs */}
+        <nav aria-label="Estações do Tabacão" className="flex items-center gap-1.5 shrink-0">
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                id={`nav-tab-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className={`pixel-btn px-2.5 py-1.5 xl:px-3.5 xl:py-1.5 flex items-center gap-1 text-[10px] xl:text-xs font-pixel whitespace-nowrap ${
+                  isActive
+                    ? 'bg-amber-400 text-[#120d16]'
+                    : 'bg-[#2f1e36] text-[#f5efe6] hover:bg-[#3e2847]'
+                }`}
+              >
+                <span>{tab.icon}</span>
+                <span>{tab.label}</span>
+                {tab.badge && (
+                  <span
+                    className={`ml-0.5 px-1 py-0.5 text-[8px] font-pixel border border-black ${
+                      tab.id === 'hookah' ? coalBadgeColor : 'bg-emerald-400 text-black'
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Money + Mute */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            title={`Total acumulado no caixa: R$ ${totalMoney}`}
+            className="px-2 py-1 bg-[#14221b] border-2 border-[#0b070d] text-emerald-300 text-base leading-none flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <span className="font-bold">R$ {dayTotal}</span>
+            <span className="text-sm text-emerald-500/90 hidden sm:inline">
+              / Meta R$ {dayGoal}
+            </span>
+          </div>
+
+          <button
+            id="btn-toggle-mute"
+            onClick={toggleMute}
+            title={muted ? 'Ativar som' : 'Silenciar som'}
+            className="pixel-btn px-2 py-1 bg-[#2a1c2e] text-base leading-none"
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+};
