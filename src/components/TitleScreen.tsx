@@ -12,7 +12,8 @@ export const TitleScreen: React.FC = () => {
     muted,
     toggleMute,
   } = useGame();
-  const showcaseIds = CUSTOMER_IDS.slice(0, 6);
+  const topRowIds = CUSTOMER_IDS.slice(0, 7);
+  const bottomRowIds = CUSTOMER_IDS.slice(7);
 
   return (
     <div className="min-h-screen bg-brick-wall flex flex-col items-center justify-center p-4 relative overflow-hidden">
@@ -23,7 +24,7 @@ export const TitleScreen: React.FC = () => {
         {/* Neon Sign */}
         <div className="neon-sign-box px-6 py-4 sm:px-10 sm:py-5 text-center animate-neon">
           <p className="font-pixel text-[10px] sm:text-xs neon-text-cyan tracking-[0.25em] mb-2">
-            ★ TABACARIA &amp; ADEGA PAULISTANA • V2 ★
+            ★ TABACARIA &amp; ADEGA PAULISTANA • V3 ★
           </p>
           <h1 className="font-pixel text-2xl sm:text-4xl neon-text-purple leading-snug">
             BRISA &amp; GELO
@@ -53,18 +54,25 @@ export const TitleScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Regulars Strip */}
-          <div className="flex items-end justify-center gap-2 sm:gap-3 overflow-hidden pt-1">
-            {showcaseIds.map((id) => (
-              <div key={id} className="flex flex-col items-center">
-                <img
-                  src={CHARACTERS[id].avatar}
-                  alt={CHARACTERS[id].name}
-                  className="w-16 h-16 object-contain pixelated"
-                />
-                <span className="font-pixel text-[8px] text-amber-200/80 mt-1">
-                  {CHARACTERS[id].name.toUpperCase()}
-                </span>
+          {/* Regulars Strip — all 13 customers in 2 centered rows */}
+          <div className="flex flex-col items-center gap-2.5 pt-1">
+            {[topRowIds, bottomRowIds].map((row, rowIndex) => (
+              <div
+                key={rowIndex}
+                className="flex flex-wrap items-end justify-center gap-x-2.5 gap-y-2 sm:gap-x-4"
+              >
+                {row.map((id) => (
+                  <div key={id} className="flex flex-col items-center w-14 sm:w-16">
+                    <img
+                      src={CHARACTERS[id].avatar}
+                      alt={CHARACTERS[id].name}
+                      className="w-12 h-12 sm:w-14 sm:h-14 object-contain pixelated"
+                    />
+                    <span className="font-pixel text-[7px] sm:text-[8px] text-amber-200/85 mt-1 text-center leading-tight">
+                      {CHARACTERS[id].name.toUpperCase()}
+                    </span>
+                  </div>
+                ))}
               </div>
             ))}
           </div>

@@ -159,6 +159,24 @@ export function getDayConfig(day: number, adegaUnlocked: boolean): DayConfig {
   };
 }
 
+/**
+ * Curva gradual de tempo/paciência por dia:
+ * - Dia 1 começa confortável com 180s (3 min) para o jogador aprender o drag & drop com calma.
+ * - Reduz 15s por dia (180s -> 165s -> 150s -> 135s -> 120s -> 105s) até o piso mínimo justo de 90s.
+ */
+export function getOrderPatienceDurationSec(day: number, orderType: OrderType): number {
+  const safeDay = Math.max(1, day);
+  const dayBaseSec = Math.max(90, 180 - (safeDay - 1) * 15);
+
+  if (orderType === 'combo') {
+    return dayBaseSec + 30;
+  }
+  if (orderType === 'drink') {
+    return Math.max(65, Math.round(dayBaseSec * 0.75));
+  }
+  return dayBaseSec;
+}
+
 export function getCoalStatus(heat: number, hasKaloud = false): CoalStatus {
   if (heat < 50) return 'off';
   if (heat < 70) return 'heating';
@@ -690,14 +708,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    const baseDurationSec =
-      currentOrder.orderType === 'combo'
-        ? 115
-        : currentOrder.orderType === 'hookah'
-          ? 85
-          : 55;
+    const baseDurationSec = getOrderPatienceDurationSec(day, currentOrder.orderType);
 
-    let drainMultiplier = 1;
+    // Paciência mais generosa nos primeiros dias para aprender o drag & drop sem pressão
+    let drainMultiplier = day <= 1 ? 0.85 : day === 2 ? 0.92 : 1;
     if (hasJbl) drainMultiplier *= 0.8; // -20%
     if (hasTv) drainMultiplier *= 0.8; // stacks: -20% more
 
@@ -717,7 +731,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }, 200);
 
     return () => window.clearInterval(interval);
-  }, [phase, currentOrder, lastEvaluation, activeTutorial, hasJbl, hasTv, triggerWalkout]);
+  }, [phase, day, currentOrder, lastEvaluation, activeTutorial, hasJbl, hasTv, triggerWalkout]);
 
   const prepareShiftForDay = useCallback(
     (
