@@ -151,7 +151,7 @@ export const BarStation: React.FC = () => {
                           isSelected ? 'text-black/75' : 'text-zinc-400'
                         }`}
                       >
-                        {unlocked ? drink.description : '🔒 Desbloqueie na Loja do Tabacão'}
+                        {unlocked ? drink.description : '🔒 Desbloqueie na Loja do Brisa & Gelo'}
                       </div>
                     </div>
                     <div className="flex flex-col items-end shrink-0">

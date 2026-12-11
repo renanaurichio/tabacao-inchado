@@ -26,7 +26,7 @@ export const TitleScreen: React.FC = () => {
             ★ TABACARIA &amp; ADEGA PAULISTANA • V2 ★
           </p>
           <h1 className="font-pixel text-2xl sm:text-4xl neon-text-purple leading-snug">
-            TABACÃO INCHADO
+            BRISA &amp; GELO
           </h1>
           <p className="text-xl text-amber-200/90 mt-2 tracking-wide">
             Evolua sua tabacaria, desbloqueie a adega, equipe upgrades e mande o beat 8-bit!
@@ -43,7 +43,7 @@ export const TitleScreen: React.FC = () => {
             />
             <div className="text-center sm:text-left">
               <span className="inline-block font-pixel text-[10px] bg-fuchsia-600 text-white px-2 py-0.5 border-2 border-black mb-1.5">
-                ELLEN — CHEFONA DO TABACÃO
+                ELLEN — CHEFONA DO BRISA &amp; GELO
               </span>
               <p className="text-xl leading-snug text-[#f5efe6]">
                 “Comece na <strong>Tabacaria</strong>, bata a meta do dia, junte caixa pra{' '}
@@ -95,7 +95,7 @@ export const TitleScreen: React.FC = () => {
               onClick={startNewGame}
               className="pixel-btn bg-amber-400 hover:bg-amber-300 text-[#120d16] font-pixel text-xs sm:text-sm px-8 py-3.5"
             >
-              ▶ ABRIR O TABACÃO
+              ▶ ABRIR O BRISA &amp; GELO
             </button>
           )}
 

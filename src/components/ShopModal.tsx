@@ -47,7 +47,7 @@ export const ShopModal: React.FC = () => {
         <div className="bg-[#281631] border-b-4 border-[#0b070d] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-pixel text-xs sm:text-sm neon-text-amber">
-              🛒 LOJA DO TABACÃO INCHADO
+              🛒 LOJA DO BRISA &amp; GELO
             </h2>
             <p className="text-lg text-zinc-300 leading-none mt-1">
               Invista seu caixa em novas essências, bebidas e upgrades pro rolê render mais!
@@ -297,7 +297,7 @@ export const ShopModal: React.FC = () => {
 
                       {owned ? (
                         <div className="text-center font-pixel text-[10px] py-2 bg-emerald-700/80 text-white border-2 border-black">
-                          ✓ EQUIPADO NO TABACÃO
+                          ✓ EQUIPADO NO BRISA &amp; GELO
                         </div>
                       ) : (
                         <button

@@ -95,7 +95,7 @@ export const CounterStation: React.FC = () => {
             />
             <div className="pixel-panel bg-[#f6eed8]/95 text-[#271b16] p-4 sm:p-5 max-w-md mb-6 relative">
               <div className="font-pixel text-[10px] text-fuchsia-800 mb-2">
-                ★ ELLEN (DONA DO TABACÃO)
+                ★ ELLEN (DONA DO BRISA &amp; GELO)
               </div>
               <p className="text-2xl leading-snug mb-3">“{ellenLine}”</p>
               <div className="bg-[#e8dcc0] border-2 border-[#a8946e] p-2.5 text-lg space-y-1">

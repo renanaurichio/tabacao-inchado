@@ -74,7 +74,7 @@ export const TopNav: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <div className="px-2 py-1 bg-[#120918] border-2 border-fuchsia-500 shadow-[0_0_10px_rgba(217,70,239,0.45)]">
             <span className="font-pixel text-[9px] xl:text-[10px] neon-text-purple tracking-wider whitespace-nowrap">
-              TABACÃO INCHADO
+              BRISA &amp; GELO
             </span>
           </div>
           <div className="hidden md:flex items-center gap-1.5 text-base leading-none whitespace-nowrap">
@@ -88,7 +88,7 @@ export const TopNav: React.FC = () => {
         </div>
 
         {/* Station Navigation Tabs */}
-        <nav aria-label="Estações do Tabacão" className="flex items-center gap-1.5 shrink-0">
+        <nav aria-label="Estações do Brisa & Gelo" className="flex items-center gap-1.5 shrink-0">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (

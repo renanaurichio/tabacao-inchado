@@ -169,7 +169,7 @@ export const UPGRADES: UpgradeItem[] = [
   {
     id: 'neon-sign',
     tab: 'counter',
-    name: 'Letreiro Neon "Tabacão Inchado"',
+    name: 'Letreiro Neon "Brisa & Gelo"',
     price: 250,
     icon: '✨',
     description: 'Acende o letreiro neon animado no fundo do balcão e aumenta o teto máximo de gorjeta de todos os pedidos (+40% → +55%).',

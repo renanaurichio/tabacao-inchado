@@ -12,7 +12,7 @@ interface TutorialCopy {
 const TUTORIAL_CONTENT: Record<TutorialId, TutorialCopy> = {
   day1: {
     badge: 'DIA 1 • BOAS-VINDAS',
-    title: 'BEM-VINDO AO TABACÃO INCHADO!',
+    title: 'BEM-VINDO AO BRISA & GELO!',
     speech:
       'Salve! Eu sou a Ellen, dona dessa casa. Hoje você começa só na Tabacaria com Menta e Maracujá — capricha no atendimento pra gente juntar caixa e expandir o negócio!',
     bullets: [
@@ -25,9 +25,9 @@ const TUTORIAL_CONTENT: Record<TutorialId, TutorialCopy> = {
   },
   adega: {
     badge: 'INAUGURAÇÃO • ADEGA LIBERADA!',
-    title: 'AGORA TEMOS BAR NO TABACÃO!',
+    title: 'AGORA TEMOS BAR NO BRISA & GELO!',
     speech:
-      'Aí sim!! Inauguramos a Adega do Tabacão Inchado! A partir do próximo movimento a galera já vai começar a pedir drinks trincando além dos narguiles!',
+      'Aí sim!! Inauguramos a Adega do Brisa & Gelo! A partir do próximo movimento a galera já vai começar a pedir drinks trincando além dos narguiles!',
     bullets: [
       'A aba 🍹 ADEGA no topo agora está destrancada!',
       'Você já começa com Caipirinha e Copão de Whisky no cardápio (e pode comprar mais drinks na Loja).',
